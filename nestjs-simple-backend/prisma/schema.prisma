@@ -1,0 +1,306 @@
+// This is your Prisma schema file
+// Database: BD_Karmar
+// Schemas: meta, public
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["meta", "public"]
+}
+
+// ============================================
+// SCHEMA: meta
+// ============================================
+
+model Migration {
+  version    String   @id
+  name       String?
+  appliedAt  DateTime @default(now()) @map("applied_at")
+
+  @@map("migrations")
+  @@schema("meta")
+}
+
+// ============================================
+// SCHEMA: public
+// ============================================
+
+enum WorkingState {
+  CREADO      @map("creado")
+  EN_PROCESO  @map("en_proceso")
+  OBSERVADO   @map("observado")
+  FINALIZADO  @map("finalizado")
+
+  @@schema("public")
+}
+
+model Role {
+  id               BigInt        @id @default(autoincrement())
+  name             String
+  accessPrivileges String?       @map("access_privileges")
+  actions          String?
+  users            UserAccount[]
+
+  @@map("role")
+  @@schema("public")
+}
+
+model UserAccount {
+  id                   BigInt    @id @default(autoincrement())
+  name                 String
+  lastName             String    @map("last_name")
+  position             String?
+  roleId               BigInt?   @map("role_id")
+  phone                String?
+  email                String    @unique
+  password             String    // Nuevo campo para autenticación
+  identificationNumber String?   @map("identification_number")
+  admissionDate        DateTime? @map("admission_date") @db.Date
+  role                 Role?     @relation(fields: [roleId], references: [id])
+  workings             Working[]
+
+  @@map("user_account")
+  @@schema("public")
+}
+
+model Client {
+  id              BigInt            @id @default(autoincrement())
+  name            String
+  country         String?
+  contact         String?
+  phone           String?
+  email           String?
+  workings        Working[]
+  workingPurchases WorkingPurchase[]
+  workingSales    WorkingSale[]
+
+  @@map("client")
+  @@schema("public")
+}
+
+model Provider {
+  id            BigInt         @id @default(autoincrement())
+  name          String
+  nit           String?
+  contact       String?
+  address       String?
+  typePurchases TypePurchase[]
+  typeSales     TypeSale[]
+
+  @@map("provider")
+  @@schema("public")
+}
+
+model Charge {
+  id          BigInt    @id @default(autoincrement())
+  name        String
+  description String?
+  notes       String?
+  workings    Working[]
+
+  @@map("charge")
+  @@schema("public")
+}
+
+model Service {
+  id          BigInt    @id @default(autoincrement())
+  name        String
+  cost        Decimal?  @db.Decimal
+  description String?
+  notes       String?
+  workings    Working[]
+
+  @@map("service")
+  @@schema("public")
+}
+
+model Consignee {
+  id       BigInt    @id @default(autoincrement())
+  name     String
+  address  String?
+  phone    String?
+  email    String?
+  contact  String?
+  notes    String?
+  workings Working[]
+
+  @@map("consignee")
+  @@schema("public")
+}
+
+model ContainerType {
+  id          BigInt    @id @default(autoincrement())
+  name        String
+  description String?
+  material    String?
+  dimensions  String?
+  notes       String?
+  workings    Working[]
+
+  @@map("container_type")
+  @@schema("public")
+}
+
+model CategoryPurchase {
+  id                BigInt         @id @default(autoincrement())
+  name              String
+  accountingAccount String?        @map("accounting_account")
+  typePurchases     TypePurchase[]
+
+  @@map("category_purchase")
+  @@schema("public")
+}
+
+model CategorySale {
+  id                BigInt     @id @default(autoincrement())
+  name              String
+  accountingAccount String?    @map("accounting_account")
+  typeSales         TypeSale[]
+
+  @@map("category_sale")
+  @@schema("public")
+}
+
+model TypePurchase {
+  id                 BigInt            @id @default(autoincrement())
+  name               String
+  providerId         BigInt?           @map("provider_id")
+  categoryPurchaseId BigInt?           @map("category_purchase_id")
+  provider           Provider?         @relation(fields: [providerId], references: [id])
+  categoryPurchase   CategoryPurchase? @relation(fields: [categoryPurchaseId], references: [id])
+  workingPurchases   WorkingPurchase[]
+
+  @@map("type_purchase")
+  @@schema("public")
+}
+
+model TypeSale {
+  id             BigInt        @id @default(autoincrement())
+  name           String
+  providerId     BigInt?       @map("provider_id")
+  categorySaleId BigInt?       @map("category_sale_id")
+  provider       Provider?     @relation(fields: [providerId], references: [id])
+  categorySale   CategorySale? @relation(fields: [categorySaleId], references: [id])
+  workingSales   WorkingSale[]
+
+  @@map("type_sale")
+  @@schema("public")
+}
+
+model WorkingAdditionalData {
+  id                BigInt    @id @default(autoincrement())
+  epiTranslateDate  DateTime? @map("epi_translate_date") @db.Date
+  emptyReturn       DateTime? @map("empty_return") @db.Date
+  paidGate          DateTime? @map("paid_gate") @db.Date
+  demurrage         DateTime? @db.Date
+  workings          Working[]
+
+  @@map("working_additional_data")
+  @@schema("public")
+}
+
+model Invoice {
+  id                   BigInt    @id @default(autoincrement())
+  invoiceNumber        String?   @map("invoice_number")
+  netValue             Decimal?  @map("net_value") @db.Decimal
+  iva                  Decimal?  @db.Decimal
+  grossValue           Decimal?  @map("gross_value") @db.Decimal
+  issueDate            DateTime? @map("issue_date") @db.Date
+  payDate              DateTime? @map("pay_date") @db.Date
+  state                String?
+  word                 String?
+  totalWorkingPurchase Decimal?  @map("total_working_purchase") @db.Decimal
+  totalWorkingSale     Decimal?  @map("total_working_sale") @db.Decimal
+  expirationDate       DateTime? @map("expiration_date") @db.Date
+  workings             Working[]
+
+  @@map("invoice")
+  @@schema("public")
+}
+
+model Working {
+  id                       BigInt                 @id @default(autoincrement())
+  workingNumber            String?                @map("working_number")
+  ship                     String?
+  turn                     String?
+  clientId                 BigInt?                @map("client_id")
+  consigneeId              BigInt?                @map("consignee_id")
+  destiny                  String?
+  serviceId                BigInt?                @map("service_id")
+  containerTypeId          BigInt?                @map("container_type_id")
+  blBooking                String?                @map("bl_booking")
+  quantity                 Int?
+  chargeId                 BigInt?                @map("charge_id")
+  weight                   Decimal?               @db.Decimal
+  brandContainer           String?                @map("brand_container")
+  receptionDate            DateTime?              @map("reception_date") @db.Date
+  operationDate            DateTime?              @map("operation_date") @db.Date
+  storage                  String?
+  state                    WorkingState?
+  purchaseTotal            Decimal?               @map("purchase_total") @db.Decimal
+  saleTotal                Decimal?               @map("sale_total") @db.Decimal
+  profitLoss               Decimal?               @map("profit_loss") @db.Decimal
+  invoiceId                BigInt?                @map("invoice_id")
+  workingAdditionalDataId  BigInt?                @map("working_additional_data_id")
+  createUserId             BigInt?                @map("create_user_id")
+  
+  client                   Client?                @relation(fields: [clientId], references: [id])
+  consignee                Consignee?             @relation(fields: [consigneeId], references: [id])
+  service                  Service?               @relation(fields: [serviceId], references: [id])
+  containerType            ContainerType?         @relation(fields: [containerTypeId], references: [id])
+  charge                   Charge?                @relation(fields: [chargeId], references: [id])
+  invoice                  Invoice?               @relation(fields: [invoiceId], references: [id])
+  workingAdditionalData    WorkingAdditionalData? @relation(fields: [workingAdditionalDataId], references: [id])
+  createUser               UserAccount?           @relation(fields: [createUserId], references: [id])
+  
+  workingPurchases         WorkingPurchase[]
+  workingSales             WorkingSale[]
+
+  @@map("working")
+  @@schema("public")
+}
+
+model WorkingPurchase {
+  id                BigInt        @id @default(autoincrement())
+  workingId         BigInt?       @map("working_id")
+  typePurchaseId    BigInt?       @map("type_purchase_id")
+  netValue          Decimal?      @map("net_value") @db.Decimal
+  state             String?
+  notes             String?
+  purchaseOrderDate DateTime?     @map("purchase_order_date") @db.Date
+  clientId          BigInt?       @map("client_id")
+  iva               Decimal?      @db.Decimal
+  grossValue        Decimal?      @map("gross_value") @db.Decimal
+  
+  working           Working?      @relation(fields: [workingId], references: [id], onDelete: Cascade)
+  typePurchase      TypePurchase? @relation(fields: [typePurchaseId], references: [id])
+  client            Client?       @relation(fields: [clientId], references: [id])
+
+  @@map("working_purchase")
+  @@schema("public")
+}
+
+model WorkingSale {
+  id             BigInt    @id @default(autoincrement())
+  workingId      BigInt?   @map("working_id")
+  typeSaleId     BigInt?   @map("type_sale_id")
+  netValue       Decimal?  @map("net_value") @db.Decimal
+  state          String?
+  notes          String?
+  saleOrderDate  DateTime? @map("sale_order_date") @db.Date
+  clientId       BigInt?   @map("client_id")
+  iva            Decimal?  @db.Decimal
+  grossValue     Decimal?  @map("gross_value") @db.Decimal
+  
+  working        Working?  @relation(fields: [workingId], references: [id], onDelete: Cascade)
+  typeSale       TypeSale? @relation(fields: [typeSaleId], references: [id])
+  client         Client?   @relation(fields: [clientId], references: [id])
+
+  @@map("working_sale")
+  @@schema("public")
+}
