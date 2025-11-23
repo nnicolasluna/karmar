@@ -27,6 +27,14 @@ export interface Working {
     service?: any;
     containerType?: any;
     charge?: any;
+    invoice?: any;
+    createUser?: any;
+    workingAdditionalData?: {
+        epiTranslateDate?: string;
+        emptyReturn?: string;
+        paidGate?: string;
+        demurrage?: string;
+    };
     workingPurchases?: WorkingPurchase[];
     workingSales?: WorkingSale[];
 }
@@ -34,7 +42,7 @@ export interface Working {
 export interface WorkingPurchase {
     id: string;
     workingId: string;
-    typePurchaseId: string;
+    productId: string;
     netValue: number;
     iva: number;
     grossValue: number;
@@ -42,13 +50,16 @@ export interface WorkingPurchase {
     notes?: string;
     purchaseOrderDate?: string;
     clientId?: string;
-    typePurchase?: any;
+    product?: any;
+    client?: any;
 }
 
 export interface WorkingSale {
     id: string;
     workingId: string;
-    typeSaleId: string;
+    serviceId?: string;
+    type?: string;
+    category?: string;
     netValue: number;
     iva: number;
     grossValue: number;
@@ -56,7 +67,8 @@ export interface WorkingSale {
     notes?: string;
     saleOrderDate?: string;
     clientId?: string;
-    typeSale?: any;
+    service?: any;
+    client?: any;
 }
 
 export interface CreateWorkingData {

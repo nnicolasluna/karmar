@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, IsNumber, IsInt, IsBoolean, IsOptional, Min } from 'class-validator';
+import { IsNotEmpty, IsString, IsNumber, IsOptional, Min, IsInt } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateProductDto {
@@ -12,22 +12,21 @@ export class CreateProductDto {
     @IsOptional()
     description?: string;
 
-    @ApiProperty({ example: 999.99 })
+    @ApiPropertyOptional({ example: 999.99 })
     @IsNumber()
     @Min(0)
-    @IsNotEmpty()
-    price: number;
+    @IsOptional()
+    cost?: number;
 
-    @ApiPropertyOptional({ example: 10 })
+    @ApiPropertyOptional({ example: 'Material' })
+    @IsString()
+    @IsOptional()
+    type?: string;
+
+    @ApiPropertyOptional({ example: 1 })
     @IsInt()
-    @Min(0)
     @IsOptional()
-    stock?: number;
-
-    @ApiPropertyOptional({ example: true })
-    @IsBoolean()
-    @IsOptional()
-    active?: boolean;
+    providerId?: number;
 }
 
 export class UpdateProductDto {
@@ -45,16 +44,15 @@ export class UpdateProductDto {
     @IsNumber()
     @Min(0)
     @IsOptional()
-    price?: number;
+    cost?: number;
 
-    @ApiPropertyOptional({ example: 10 })
+    @ApiPropertyOptional({ example: 'Material' })
+    @IsString()
+    @IsOptional()
+    type?: string;
+
+    @ApiPropertyOptional({ example: 1 })
     @IsInt()
-    @Min(0)
     @IsOptional()
-    stock?: number;
-
-    @ApiPropertyOptional({ example: true })
-    @IsBoolean()
-    @IsOptional()
-    active?: boolean;
+    providerId?: number;
 }

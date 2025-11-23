@@ -5,12 +5,15 @@ import { HiPlus, HiPencil, HiTrash, HiSearch } from 'react-icons/hi';
 import { Modal } from '@/components/ui/Modal';
 import { consigneesService, type Consignee } from '@/services/consignees.service';
 
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+
 export default function ConsigneesPage() {
     const [items, setItems] = useState<Consignee[]>([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<Consignee | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
     const [formData, setFormData] = useState({
         name: '',
         address: '',
@@ -60,10 +63,15 @@ export default function ConsigneesPage() {
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Eliminar este registro?')) return;
+        setDeleteConfirm({ isOpen: true, id });
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteConfirm.id) return;
         try {
-            await consigneesService.delete(id);
+            await consigneesService.delete(deleteConfirm.id);
             loadItems();
+            setDeleteConfirm({ isOpen: false, id: null });
         } catch (error) {
             console.error('Error deleting consignee:', error);
         }
@@ -192,6 +200,17 @@ export default function ConsigneesPage() {
                     </div>
                 </form>
             </Modal>
+
+            <ConfirmDialog
+                isOpen={deleteConfirm.isOpen}
+                onClose={() => setDeleteConfirm({ isOpen: false, id: null })}
+                onConfirm={confirmDelete}
+                title="Eliminar Consignatario"
+                message="¿Está seguro de eliminar este consignatario? Esta acción no se puede deshacer."
+                confirmText="Eliminar"
+                cancelText="Cancelar"
+                variant="danger"
+            />
         </div>
     );
 }

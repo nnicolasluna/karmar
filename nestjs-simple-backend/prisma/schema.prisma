@@ -35,6 +35,7 @@ enum WorkingState {
   EN_PROCESO  @map("en_proceso")
   OBSERVADO   @map("observado")
   FINALIZADO  @map("finalizado")
+  CANCELADO   @map("cancelado")
 
   @@schema("public")
 }
@@ -89,8 +90,7 @@ model Provider {
   nit           String?
   contact       String?
   address       String?
-  typePurchases TypePurchase[]
-  typeSales     TypeSale[]
+  products      Product[]
 
   @@map("provider")
   @@schema("public")
@@ -114,6 +114,7 @@ model Service {
   description String?
   notes       String?
   workings    Working[]
+  workingSales WorkingSale[]
 
   @@map("service")
   @@schema("public")
@@ -146,49 +147,17 @@ model ContainerType {
   @@schema("public")
 }
 
-model CategoryPurchase {
-  id                BigInt         @id @default(autoincrement())
-  name              String
-  accountingAccount String?        @map("accounting_account")
-  typePurchases     TypePurchase[]
+model Product {
+  id          BigInt    @id @default(autoincrement())
+  name        String
+  cost        Decimal?  @db.Decimal
+  description String?
+  type        String?   // 'Material' or 'Service'
+  providerId  BigInt?   @map("provider_id")
+  provider    Provider? @relation(fields: [providerId], references: [id])
+  workingPurchases WorkingPurchase[]
 
-  @@map("category_purchase")
-  @@schema("public")
-}
-
-model CategorySale {
-  id                BigInt     @id @default(autoincrement())
-  name              String
-  accountingAccount String?    @map("accounting_account")
-  typeSales         TypeSale[]
-
-  @@map("category_sale")
-  @@schema("public")
-}
-
-model TypePurchase {
-  id                 BigInt            @id @default(autoincrement())
-  name               String
-  providerId         BigInt?           @map("provider_id")
-  categoryPurchaseId BigInt?           @map("category_purchase_id")
-  provider           Provider?         @relation(fields: [providerId], references: [id])
-  categoryPurchase   CategoryPurchase? @relation(fields: [categoryPurchaseId], references: [id])
-  workingPurchases   WorkingPurchase[]
-
-  @@map("type_purchase")
-  @@schema("public")
-}
-
-model TypeSale {
-  id             BigInt        @id @default(autoincrement())
-  name           String
-  providerId     BigInt?       @map("provider_id")
-  categorySaleId BigInt?       @map("category_sale_id")
-  provider       Provider?     @relation(fields: [providerId], references: [id])
-  categorySale   CategorySale? @relation(fields: [categorySaleId], references: [id])
-  workingSales   WorkingSale[]
-
-  @@map("type_sale")
+  @@map("product")
   @@schema("public")
 }
 
@@ -268,7 +237,7 @@ model Working {
 model WorkingPurchase {
   id                BigInt        @id @default(autoincrement())
   workingId         BigInt?       @map("working_id")
-  typePurchaseId    BigInt?       @map("type_purchase_id")
+  productId         BigInt?       @map("product_id")
   netValue          Decimal?      @map("net_value") @db.Decimal
   state             String?
   notes             String?
@@ -278,7 +247,7 @@ model WorkingPurchase {
   grossValue        Decimal?      @map("gross_value") @db.Decimal
   
   working           Working?      @relation(fields: [workingId], references: [id], onDelete: Cascade)
-  typePurchase      TypePurchase? @relation(fields: [typePurchaseId], references: [id])
+  product           Product?      @relation(fields: [productId], references: [id])
   client            Client?       @relation(fields: [clientId], references: [id])
 
   @@map("working_purchase")
@@ -288,7 +257,9 @@ model WorkingPurchase {
 model WorkingSale {
   id             BigInt    @id @default(autoincrement())
   workingId      BigInt?   @map("working_id")
-  typeSaleId     BigInt?   @map("type_sale_id")
+  serviceId      BigInt?   @map("service_id")
+  type           String?
+  category       String?
   netValue       Decimal?  @map("net_value") @db.Decimal
   state          String?
   notes          String?
@@ -298,7 +269,7 @@ model WorkingSale {
   grossValue     Decimal?  @map("gross_value") @db.Decimal
   
   working        Working?  @relation(fields: [workingId], references: [id], onDelete: Cascade)
-  typeSale       TypeSale? @relation(fields: [typeSaleId], references: [id])
+  service        Service?  @relation(fields: [serviceId], references: [id])
   client         Client?   @relation(fields: [clientId], references: [id])
 
   @@map("working_sale")

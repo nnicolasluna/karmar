@@ -69,4 +69,13 @@ export const permissions = {
     isAdmin(user: User | null): boolean {
         return user?.role?.name === 'Administrador';
     },
+
+    // Financial permissions
+    canViewFinancialData(user: User | null): boolean {
+        return this.hasAction(user, 'view_financial_data');
+    },
+
+    canExportData(user: User | null): boolean {
+        return this.hasAction(user, 'export_data');
+    },
 };

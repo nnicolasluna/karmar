@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import type { User, Role } from '@/types/auth';
 import { HiPlus, HiPencil, HiTrash } from 'react-icons/hi';
 import { Modal } from '@/components/ui/Modal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 export default function UsersPage() {
     const [users, setUsers] = useState<User[]>([]);
@@ -14,6 +15,7 @@ export default function UsersPage() {
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
+    const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
 
     // Form state
     const [formData, setFormData] = useState({
@@ -75,10 +77,14 @@ export default function UsersPage() {
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Está seguro de eliminar este usuario?')) return;
+        setDeleteConfirm({ isOpen: true, id });
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteConfirm.id) return;
 
         try {
-            await usersService.delete(id);
+            await usersService.delete(deleteConfirm.id);
             toast.success('Usuario eliminado correctamente');
             loadData();
         } catch (error) {
@@ -322,6 +328,17 @@ export default function UsersPage() {
                     </div>
                 </form>
             </Modal>
+
+            <ConfirmDialog
+                isOpen={deleteConfirm.isOpen}
+                onClose={() => setDeleteConfirm({ isOpen: false, id: null })}
+                onConfirm={confirmDelete}
+                title="Eliminar Usuario"
+                message="¿Está seguro de que desea eliminar este usuario? Esta acción no se puede deshacer."
+                confirmText="Eliminar"
+                cancelText="Cancelar"
+                variant="danger"
+            />
         </div>
     );
 }

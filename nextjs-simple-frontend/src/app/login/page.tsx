@@ -37,75 +37,120 @@ export default function LoginPage() {
     };
 
     return (
-        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-blue-50 via-white to-purple-50 dark:from-gray-900 dark:via-gray-800 dark:to-gray-900">
-            {/* Background decoration */}
-            <div className="absolute inset-0 -z-10">
-                <div className="absolute left-1/4 top-1/4 h-96 w-96 rounded-full bg-gradient-to-r from-blue-400 to-purple-400 opacity-20 blur-3xl" />
-                <div className="absolute bottom-1/4 right-1/4 h-96 w-96 rounded-full bg-gradient-to-r from-purple-400 to-pink-400 opacity-20 blur-3xl" />
+        <div className="flex h-screen w-full flex-col overflow-hidden bg-gray-50 dark:bg-gray-900 lg:grid lg:grid-cols-2">
+            {/* Left Side - Branding */}
+            <div className="relative hidden h-full flex-col items-center justify-center bg-gradient-to-br from-teal-600 via-blue-600 to-violet-700 p-12 text-white lg:flex">
+                <div className="absolute inset-0  opacity-20"></div>
+                <div className="relative z-10 flex flex-col items-center text-center">
+                    <div className="mb-8 rounded-2xl bg-white/50 p-8 shadow-2xl backdrop-blur-sm">
+                        <img
+                            src="/logo-karmar-fondo.png"
+                            alt="Karmar Logo"
+                            className="w-96 object-contain mix-blend-multiply"
+                        />
+                    </div>
+                    <h2 className="text-4xl font-bold tracking-tight text-white drop-shadow-md">
+                        Karmar
+                    </h2>
+                    <p className="mt-4 max-w-md text-lg text-blue-100 drop-shadow">
+                        Soluciones logísticas marítimas integrales.
+                    </p>
+                </div>
+                {/* Decorative circles - Maritime theme */}
+                <div className="absolute bottom-0 left-0 h-64 w-64 -translate-x-1/2 translate-y-1/2 rounded-full bg-teal-400 opacity-20 blur-3xl"></div>
+                <div className="absolute right-0 top-0 h-64 w-64 -translate-y-1/2 translate-x-1/2 rounded-full bg-violet-400 opacity-20 blur-3xl"></div>
             </div>
 
-            <div className="w-full max-w-md p-8">
-                {/* Login Card */}
-                <div className="rounded-2xl border border-gray-200 bg-white/70 p-8 shadow-2xl backdrop-blur-xl dark:border-gray-700 dark:bg-gray-800/70">
-                    <div className="mb-8 text-center">
-                        <h1 className="text-3xl font-bold text-gray-900 dark:text-white">
-                            Bienvenido
+            {/* Right Side - Login Form */}
+            <div className="flex h-full w-full flex-col items-center justify-center overflow-y-auto bg-gray-50 p-8 dark:bg-gray-900">
+                <div className="w-full max-w-md space-y-8">
+                    <div className="text-center lg:text-left">
+                        {/* Mobile Logo */}
+                        <img
+                            src="/logo-karmar-fondo.png"
+                            alt="Karmar Logo"
+                            className="mx-auto mb-6 h-16 w-auto lg:hidden"
+                        />
+                        <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
+                            Bienvenido de nuevo
                         </h1>
                         <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-                            Inicia sesión para continuar
+                            Ingresa tus credenciales para acceder al sistema
                         </p>
                     </div>
 
-                    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-                        <div>
-                            <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                Email
-                            </label>
-                            <input
-                                id="email"
-                                type="email"
-                                {...register('email', { required: 'Email es requerido' })}
-                                className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-500"
-                                placeholder="tu@email.com"
-                            />
-                            {errors.email && (
-                                <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
-                            )}
+                    <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-xl dark:border-gray-700 dark:bg-gray-800">
+                        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+                            <div>
+                                <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Correo Electrónico
+                                </label>
+                                <div className="mt-1">
+                                    <input
+                                        id="email"
+                                        type="email"
+                                        {...register('email', { required: 'Email es requerido' })}
+                                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
+                                        placeholder="nombre@empresa.com"
+                                    />
+                                    {errors.email && (
+                                        <p className="mt-1 text-sm text-red-600">{errors.email?.message}</p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <div>
+                                <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Contraseña
+                                </label>
+                                <div className="mt-1">
+                                    <input
+                                        id="password"
+                                        type="password"
+                                        {...register('password', { required: 'Contraseña es requerida' })}
+                                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
+                                        placeholder="••••••••"
+                                    />
+                                    {errors.password && (
+                                        <p className="mt-1 text-sm text-red-600">{errors.password?.message}</p>
+                                    )}
+                                </div>
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={isLoading}
+                                className="flex w-full justify-center rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+                            >
+                                {isLoading ? (
+                                    <div className="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                                ) : (
+                                    'Iniciar Sesión'
+                                )}
+                            </button>
+                        </form>
+
+                        <div className="mt-6">
+                            <div className="relative">
+                                <div className="absolute inset-0 flex items-center">
+                                    <div className="w-full border-t border-gray-300 dark:border-gray-600" />
+                                </div>
+                                <div className="relative flex justify-center text-sm">
+                                    <span className="bg-white px-2 text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                                        Credenciales de prueba
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="mt-6 grid grid-cols-1 gap-3 text-center text-xs text-gray-500 dark:text-gray-400">
+                                <div className="rounded-lg bg-gray-50 p-2 dark:bg-gray-700/50">
+                                    <span className="font-semibold">Admin:</span> admin@example.com / admin123
+                                </div>
+                                <div className="rounded-lg bg-gray-50 p-2 dark:bg-gray-700/50">
+                                    <span className="font-semibold">Usuario:</span> user@example.com / user123
+                                </div>
+                            </div>
                         </div>
-
-                        <div>
-                            <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                Contraseña
-                            </label>
-                            <input
-                                id="password"
-                                type="password"
-                                {...register('password', { required: 'Contraseña es requerida' })}
-                                className="mt-1 block w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-500"
-                                placeholder="••••••••"
-                            />
-                            {errors.password && (
-                                <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
-                            )}
-                        </div>
-
-                        <button
-                            type="submit"
-                            disabled={isLoading}
-                            className="w-full rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 px-4 py-3 font-medium text-white transition-all hover:from-blue-700 hover:to-purple-700 hover:shadow-lg disabled:opacity-50"
-                        >
-                            {isLoading ? 'Iniciando sesión...' : 'Iniciar Sesión'}
-                        </button>
-                    </form>
-
-                    <div className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400">
-                        <p>Credenciales de prueba:</p>
-                        <p className="mt-1 font-mono text-xs">
-                            Admin: admin@example.com / admin123
-                        </p>
-                        <p className="font-mono text-xs">
-                            Usuario: user@example.com / user123
-                        </p>
                     </div>
                 </div>
             </div>

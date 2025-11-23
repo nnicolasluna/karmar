@@ -70,26 +70,36 @@ export class WorkingsService {
 
             if (service) {
                 await this.createSale({
-                    workingId: working.id,
-                    typeSaleId: BigInt(0), // Placeholder or need to handle optional/null
+                    workingId: Number(working.id),
+                    serviceId: Number(service.id),
+                    type: 'Service',
+                    category: 'Initial',
                     netValue: Number(service.cost || 0),
                     iva: 0,
                     grossValue: Number(service.cost || 0),
                     state: 'CREADO',
                     notes: `Servicio Inicial: ${service.name}`,
-                    saleOrderDate: new Date(),
-                    clientId: working.clientId,
-                } as any); // Cast to any to bypass DTO strictness if needed for internal call
+                    saleOrderDate: new Date().toISOString(),
+                    clientId: Number(working.clientId),
+                });
             }
         }
 
-        return this.formatWorking(working);
+        // Fetch the working again to get updated totals
+        const updatedWorking = await this.prisma.working.findUnique({
+            where: { id: working.id },
+            include: this.getIncludeOptions(),
+        });
+
+        return this.formatWorking(updatedWorking);
     }
 
     async findAll(filters?: any) {
         const where: any = {};
 
         if (filters?.clientId) where.clientId = BigInt(filters.clientId);
+
+        // Date filters
         if (filters?.startDate) {
             where.operationDate = { gte: new Date(filters.startDate) };
         }
@@ -99,11 +109,39 @@ export class WorkingsService {
                 lte: new Date(filters.endDate),
             };
         }
+        if (filters?.receptionDate) {
+            // Assuming exact date match for now, or could be range if needed. 
+            // Let's support a specific date filter for receptionDate
+            const date = new Date(filters.receptionDate);
+            const nextDate = new Date(date);
+            nextDate.setDate(date.getDate() + 1);
+
+            where.receptionDate = {
+                gte: date,
+                lt: nextDate,
+            };
+        }
+
+        // Text filters (partial match)
+        if (filters?.workingNumber) {
+            where.workingNumber = { contains: filters.workingNumber }; // Default is case-insensitive in some DBs, but Prisma depends on DB collation
+        }
+        if (filters?.blBooking) {
+            where.blBooking = { contains: filters.blBooking };
+        }
+
+        // ID/Enum filters (exact match)
+        if (filters?.consigneeId) {
+            where.consigneeId = BigInt(filters.consigneeId);
+        }
+        if (filters?.state) {
+            where.state = filters.state;
+        }
 
         const workings = await this.prisma.working.findMany({
             where,
             include: this.getIncludeOptions(),
-            orderBy: { operationDate: 'desc' },
+            orderBy: [{ operationDate: 'desc' }, { id: 'desc' }],
         });
 
         return workings.map((w) => this.formatWorking(w));
@@ -116,10 +154,9 @@ export class WorkingsService {
                 ...this.getIncludeOptions(),
                 workingPurchases: {
                     include: {
-                        typePurchase: {
+                        product: {
                             include: {
                                 provider: true,
-                                categoryPurchase: true,
                             },
                         },
                         client: true,
@@ -127,11 +164,7 @@ export class WorkingsService {
                 },
                 workingSales: {
                     include: {
-                        typeSale: {
-                            include: {
-                                categorySale: true,
-                            },
-                        },
+                        service: true,
                         client: true,
                     },
                 },
@@ -171,16 +204,16 @@ export class WorkingsService {
     async updateTotals(workingId: bigint) {
         const purchases = await this.prisma.workingPurchase.aggregate({
             where: { workingId },
-            _sum: { grossValue: true },
+            _sum: { netValue: true },
         });
 
         const sales = await this.prisma.workingSale.aggregate({
             where: { workingId },
-            _sum: { grossValue: true },
+            _sum: { netValue: true },
         });
 
-        const purchaseTotal = purchases._sum.grossValue || 0;
-        const saleTotal = sales._sum.grossValue || 0;
+        const purchaseTotal = purchases._sum.netValue || 0;
+        const saleTotal = sales._sum.netValue || 0;
         const profitLoss = Number(saleTotal) - Number(purchaseTotal);
 
         const working = await this.prisma.working.update({
@@ -195,6 +228,98 @@ export class WorkingsService {
         return this.formatWorking(working);
     }
 
+    async duplicate(id: bigint, userId: bigint) {
+        const existingWorking = await this.prisma.working.findUnique({
+            where: { id },
+            include: { workingAdditionalData: true },
+        });
+
+        if (!existingWorking) {
+            throw new NotFoundException(`Working with ID ${id} not found`);
+        }
+
+        // Clone additional data if exists
+        let additionalDataId = null;
+        if (existingWorking.workingAdditionalData) {
+            const { id, ...additionalData } = existingWorking.workingAdditionalData;
+            const createdAdditional = await this.prisma.workingAdditionalData.create({
+                data: {
+                    ...additionalData,
+                    epiTranslateDate: null, // Reset dates in additional data? Maybe keep them or reset? Plan said copy. Let's keep them but maybe reset specific ones?
+                    // Actually, for a new operation, these dates likely change. Let's reset them to null to be safe.
+                    emptyReturn: null,
+                    paidGate: null,
+                    demurrage: null,
+                },
+            });
+            additionalDataId = createdAdditional.id;
+        }
+
+        // Create new working
+        const {
+            id: _,
+            createUserId,
+            workingAdditionalDataId,
+            workingAdditionalData,
+            purchaseTotal,
+            saleTotal,
+            profitLoss,
+            invoiceId,
+            receptionDate,
+            operationDate,
+            state,
+            workingNumber,
+            ...workingData
+        } = existingWorking;
+
+        const newWorking = await this.prisma.working.create({
+            data: {
+                ...workingData,
+                workingNumber: workingNumber ? `${workingNumber} (Copy)` : null,
+                state: 'CREADO',
+                receptionDate: new Date(),
+                operationDate: null,
+                workingAdditionalDataId: additionalDataId,
+                createUserId: userId,
+                purchaseTotal: 0,
+                saleTotal: 0,
+                profitLoss: 0,
+            },
+            include: this.getIncludeOptions(),
+        });
+
+        // Add initial sale if service exists (replicating create logic)
+        if (newWorking.serviceId) {
+            const service = await this.prisma.service.findUnique({
+                where: { id: newWorking.serviceId },
+            });
+
+            if (service) {
+                await this.createSale({
+                    workingId: Number(newWorking.id),
+                    serviceId: Number(service.id),
+                    type: 'Service',
+                    category: 'Initial',
+                    netValue: Number(service.cost || 0),
+                    iva: 0,
+                    grossValue: Number(service.cost || 0),
+                    state: 'CREADO',
+                    notes: `Servicio Inicial: ${service.name}`,
+                    saleOrderDate: new Date().toISOString(),
+                    clientId: Number(newWorking.clientId),
+                });
+            }
+        }
+
+        // Fetch updated to return with totals
+        const updatedWorking = await this.prisma.working.findUnique({
+            where: { id: newWorking.id },
+            include: this.getIncludeOptions(),
+        });
+
+        return this.formatWorking(updatedWorking);
+    }
+
     async remove(id: bigint) {
         await this.findOne(id);
         await this.prisma.working.delete({
@@ -204,10 +329,26 @@ export class WorkingsService {
     }
 
     // Working Purchases
+    async getPurchasesByWorking(workingId: bigint) {
+        const purchases = await this.prisma.workingPurchase.findMany({
+            where: { workingId },
+            include: {
+                product: {
+                    include: {
+                        provider: true,
+                    },
+                },
+            },
+            orderBy: { purchaseOrderDate: 'desc' },
+        });
+
+        return purchases.map((p) => this.formatPurchase(p));
+    }
+
     async createPurchase(createDto: CreateWorkingPurchaseDto) {
         const data: any = { ...createDto };
         if (data.workingId) data.workingId = BigInt(data.workingId);
-        if (data.typePurchaseId) data.typePurchaseId = BigInt(data.typePurchaseId);
+        if (data.productId) data.productId = BigInt(data.productId);
         if (data.clientId) data.clientId = BigInt(data.clientId);
         if (data.purchaseOrderDate)
             data.purchaseOrderDate = new Date(data.purchaseOrderDate);
@@ -215,10 +356,9 @@ export class WorkingsService {
         const purchase = await this.prisma.workingPurchase.create({
             data,
             include: {
-                typePurchase: {
+                product: {
                     include: {
                         provider: true,
-                        categoryPurchase: true,
                     },
                 },
             },
@@ -234,7 +374,7 @@ export class WorkingsService {
 
     async updatePurchase(id: bigint, updateDto: UpdateWorkingPurchaseDto) {
         const data: any = { ...updateDto };
-        if (data.typePurchaseId) data.typePurchaseId = BigInt(data.typePurchaseId);
+        if (data.productId) data.productId = BigInt(data.productId);
         if (data.clientId) data.clientId = BigInt(data.clientId);
         if (data.purchaseOrderDate)
             data.purchaseOrderDate = new Date(data.purchaseOrderDate);
@@ -243,10 +383,9 @@ export class WorkingsService {
             where: { id },
             data,
             include: {
-                typePurchase: {
+                product: {
                     include: {
                         provider: true,
-                        categoryPurchase: true,
                     },
                 },
             },
@@ -282,21 +421,29 @@ export class WorkingsService {
     }
 
     // Working Sales
+    async getSalesByWorking(workingId: bigint) {
+        const sales = await this.prisma.workingSale.findMany({
+            where: { workingId },
+            include: {
+                service: true,
+            },
+            orderBy: { saleOrderDate: 'desc' },
+        });
+
+        return sales.map((s) => this.formatSale(s));
+    }
+
     async createSale(createDto: CreateWorkingSaleDto) {
         const data: any = { ...createDto };
         if (data.workingId) data.workingId = BigInt(data.workingId);
-        if (data.typeSaleId) data.typeSaleId = BigInt(data.typeSaleId);
+        if (data.serviceId) data.serviceId = BigInt(data.serviceId);
         if (data.clientId) data.clientId = BigInt(data.clientId);
         if (data.saleOrderDate) data.saleOrderDate = new Date(data.saleOrderDate);
 
         const sale = await this.prisma.workingSale.create({
             data,
             include: {
-                typeSale: {
-                    include: {
-                        categorySale: true,
-                    },
-                },
+                service: true,
             },
         });
 
@@ -310,7 +457,7 @@ export class WorkingsService {
 
     async updateSale(id: bigint, updateDto: UpdateWorkingSaleDto) {
         const data: any = { ...updateDto };
-        if (data.typeSaleId) data.typeSaleId = BigInt(data.typeSaleId);
+        if (data.serviceId) data.serviceId = BigInt(data.serviceId);
         if (data.clientId) data.clientId = BigInt(data.clientId);
         if (data.saleOrderDate) data.saleOrderDate = new Date(data.saleOrderDate);
 
@@ -318,11 +465,7 @@ export class WorkingsService {
             where: { id },
             data,
             include: {
-                typeSale: {
-                    include: {
-                        categorySale: true,
-                    },
-                },
+                service: true,
             },
         });
 
@@ -426,19 +569,15 @@ export class WorkingsService {
             ...purchase,
             id: purchase.id.toString(),
             workingId: purchase.workingId?.toString(),
-            typePurchaseId: purchase.typePurchaseId?.toString(),
+            productId: purchase.productId?.toString(),
             clientId: purchase.clientId?.toString(),
-            typePurchase: purchase.typePurchase
+            product: purchase.product
                 ? {
-                    ...purchase.typePurchase,
-                    id: purchase.typePurchase.id.toString(),
-                    providerId: purchase.typePurchase.providerId?.toString(),
-                    categoryPurchaseId: purchase.typePurchase.categoryPurchaseId?.toString(),
-                    provider: purchase.typePurchase.provider
-                        ? { ...purchase.typePurchase.provider, id: purchase.typePurchase.provider.id.toString() }
-                        : null,
-                    categoryPurchase: purchase.typePurchase.categoryPurchase
-                        ? { ...purchase.typePurchase.categoryPurchase, id: purchase.typePurchase.categoryPurchase.id.toString() }
+                    ...purchase.product,
+                    id: purchase.product.id.toString(),
+                    providerId: purchase.product.providerId?.toString(),
+                    provider: purchase.product.provider
+                        ? { ...purchase.product.provider, id: purchase.product.provider.id.toString() }
                         : null,
                 }
                 : null,
@@ -453,17 +592,12 @@ export class WorkingsService {
             ...sale,
             id: sale.id.toString(),
             workingId: sale.workingId?.toString(),
-            typeSaleId: sale.typeSaleId?.toString(),
+            serviceId: sale.serviceId?.toString(),
             clientId: sale.clientId?.toString(),
-            typeSale: sale.typeSale
+            service: sale.service
                 ? {
-                    ...sale.typeSale,
-                    id: sale.typeSale.id.toString(),
-                    providerId: sale.typeSale.providerId?.toString(),
-                    categorySaleId: sale.typeSale.categorySaleId?.toString(),
-                    categorySale: sale.typeSale.categorySale
-                        ? { ...sale.typeSale.categorySale, id: sale.typeSale.categorySale.id.toString() }
-                        : null,
+                    ...sale.service,
+                    id: sale.service.id.toString(),
                 }
                 : null,
             client: sale.client

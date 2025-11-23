@@ -1,17 +1,23 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { HiPlus, HiPencil, HiTrash, HiSearch } from 'react-icons/hi';
+import { HiPlus, HiPencil, HiTrash, HiSearch, HiCube } from 'react-icons/hi';
 import { Modal } from '@/components/ui/Modal';
+import ProviderProductsModal from '@/components/providers/ProviderProductsModal';
 import { providersService, type Provider } from '@/services/providers.service';
 import { toast } from 'sonner';
+
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 export default function ProvidersPage() {
     const [providers, setProviders] = useState<Provider[]>([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
+    const [productsModalOpen, setProductsModalOpen] = useState(false);
     const [editingProvider, setEditingProvider] = useState<Provider | null>(null);
+    const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
     const [formData, setFormData] = useState({
         name: '',
         nit: '',
@@ -55,12 +61,17 @@ export default function ProvidersPage() {
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Está seguro de eliminar este proveedor?')) return;
+        setDeleteConfirm({ isOpen: true, id });
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteConfirm.id) return;
 
         try {
-            await providersService.delete(id);
+            await providersService.delete(deleteConfirm.id);
             loadProviders();
             toast.success('Proveedor eliminado');
+            setDeleteConfirm({ isOpen: false, id: null });
         } catch (error) {
             console.error('Error deleting provider:', error);
             toast.error('Error al eliminar proveedor');
@@ -81,6 +92,11 @@ export default function ProvidersPage() {
             setFormData({ name: '', nit: '', contact: '', address: '' });
         }
         setModalOpen(true);
+    };
+
+    const openProductsModal = (provider: Provider) => {
+        setSelectedProvider(provider);
+        setProductsModalOpen(true);
     };
 
     const closeModal = () => {
@@ -167,6 +183,13 @@ export default function ProvidersPage() {
                                     </td>
                                     <td className="px-4 py-3 text-right">
                                         <div className="flex justify-end gap-2">
+                                            <button
+                                                onClick={() => openProductsModal(provider)}
+                                                className="rounded p-1 text-purple-600 transition-colors hover:bg-purple-50 dark:hover:bg-purple-900/20"
+                                                title="Productos"
+                                            >
+                                                <HiCube className="h-5 w-5" />
+                                            </button>
                                             <button
                                                 onClick={() => openModal(provider)}
                                                 className="rounded p-1 text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
@@ -266,6 +289,27 @@ export default function ProvidersPage() {
                     </div>
                 </form>
             </Modal>
+
+            {/* Products Modal */}
+            {selectedProvider && (
+                <ProviderProductsModal
+                    isOpen={productsModalOpen}
+                    onClose={() => setProductsModalOpen(false)}
+                    providerId={selectedProvider.id}
+                    providerName={selectedProvider.name}
+                />
+            )}
+
+            <ConfirmDialog
+                isOpen={deleteConfirm.isOpen}
+                onClose={() => setDeleteConfirm({ isOpen: false, id: null })}
+                onConfirm={confirmDelete}
+                title="Eliminar Proveedor"
+                message="¿Está seguro de eliminar este proveedor? Esta acción no se puede deshacer."
+                confirmText="Eliminar"
+                cancelText="Cancelar"
+                variant="danger"
+            />
         </div>
     );
 }

@@ -36,9 +36,10 @@ export class ProductsController {
     @Get()
     @ApiOperation({ summary: 'Get all products' })
     @ApiQuery({ name: 'activeOnly', required: false, type: Boolean })
+    @ApiQuery({ name: 'providerId', required: false, type: String })
     @ApiResponse({ status: 200, description: 'Products retrieved successfully' })
-    findAll(@Query('activeOnly') activeOnly?: string) {
-        return this.productsService.findAll(activeOnly === 'true');
+    findAll(@Query('activeOnly') activeOnly?: string, @Query('providerId') providerId?: string) {
+        return this.productsService.findAll(activeOnly === 'true', providerId);
     }
 
     @Get(':id')

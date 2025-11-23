@@ -6,6 +6,7 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import WorkingPurchaseForm from './WorkingPurchaseForm';
 import WorkingSaleForm from './WorkingSaleForm';
 import { toast } from 'sonner';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 interface WorkingTransactionsModalProps {
     isOpen: boolean;
@@ -26,6 +27,7 @@ export default function WorkingTransactionsModal({
 }: WorkingTransactionsModalProps) {
     const [isCreating, setIsCreating] = useState(false);
     const [editingItem, setEditingItem] = useState<any>(null);
+    const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
 
     if (!isOpen) return null;
 
@@ -33,12 +35,16 @@ export default function WorkingTransactionsModal({
     const total = items.reduce((sum, item) => sum + Number(item.grossValue || 0), 0);
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Estás seguro de eliminar este registro?')) return;
+        setDeleteConfirm({ isOpen: true, id });
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteConfirm.id) return;
 
         try {
             const endpoint = type === 'purchases' ? 'purchases' : 'sales';
             const response = await fetch(
-                `${process.env.NEXT_PUBLIC_API_URL}/workings/${endpoint}/${id}`,
+                `${process.env.NEXT_PUBLIC_API_URL}/workings/${endpoint}/${deleteConfirm.id}`,
                 {
                     method: 'DELETE',
                 }
@@ -47,6 +53,7 @@ export default function WorkingTransactionsModal({
             if (!response.ok) throw new Error('Error al eliminar');
 
             toast.success('Registro eliminado');
+            setDeleteConfirm({ isOpen: false, id: null });
             onUpdate();
         } catch (error) {
             console.error(error);
@@ -126,7 +133,7 @@ export default function WorkingTransactionsModal({
                                                 Fecha
                                             </th>
                                             <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300">
-                                                {type === 'purchases' ? 'Proveedor' : 'Cliente'}
+                                                {type === 'purchases' ? 'Producto / Proveedor' : 'Servicio / Cliente'}
                                             </th>
                                             <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-300">
                                                 Notas
@@ -163,9 +170,21 @@ export default function WorkingTransactionsModal({
                                                                 : '-'}
                                                     </td>
                                                     <td className="px-4 py-3 text-sm text-gray-900 dark:text-white">
-                                                        {type === 'purchases'
-                                                            ? item.typePurchase?.provider?.name || '-'
-                                                            : item.typeSale?.client?.name || item.client?.name || '-'}
+                                                        {type === 'purchases' ? (
+                                                            <div>
+                                                                <div className="font-medium">{item.product?.name || '-'}</div>
+                                                                <div className="text-xs text-gray-500 dark:text-gray-400">
+                                                                    {item.product?.provider?.name || '-'}
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <div>
+                                                                <div className="font-medium">{item.service?.name || '-'}</div>
+                                                                <div className="text-xs text-gray-500 dark:text-gray-400">
+                                                                    {item.client?.name || '-'}
+                                                                </div>
+                                                            </div>
+                                                        )}
                                                     </td>
                                                     <td className="px-4 py-3 text-sm text-gray-500 dark:text-gray-400">
                                                         {item.notes || '-'}
@@ -188,7 +207,7 @@ export default function WorkingTransactionsModal({
                                                                 <HiPencil className="h-5 w-5" />
                                                             </button>
                                                             <button
-                                                                onClick={() => handleDelete(item.id)}
+                                                                onClick={() => setDeleteConfirm({ isOpen: true, id: item.id })}
                                                                 className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
                                                             >
                                                                 <HiTrash className="h-5 w-5" />
@@ -205,6 +224,17 @@ export default function WorkingTransactionsModal({
                     )}
                 </div>
             </div>
+
+            <ConfirmDialog
+                isOpen={deleteConfirm.isOpen}
+                onClose={() => setDeleteConfirm({ isOpen: false, id: null })}
+                onConfirm={confirmDelete}
+                title="Eliminar Registro"
+                message="¿Estás seguro de eliminar este registro? Esta acción no se puede deshacer."
+                confirmText="Eliminar"
+                cancelText="Cancelar"
+                variant="danger"
+            />
         </div>
     );
 }

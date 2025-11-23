@@ -8,6 +8,8 @@ import { workingsService } from '@/services/workings.service';
 import { clientsService } from '@/services/clients.service';
 import { consigneesService } from '@/services/consignees.service';
 import { catalogsService } from '@/services/catalogs.service';
+import { containerTypesService } from '@/services/container-types.service';
+import { chargesService } from '@/services/charges.service';
 
 export default function NewWorkingPage() {
     const router = useRouter();
@@ -16,6 +18,7 @@ export default function NewWorkingPage() {
     const [consignees, setConsignees] = useState<any[]>([]);
     const [services, setServices] = useState<any[]>([]);
     const [containerTypes, setContainerTypes] = useState<any[]>([]);
+    const [charges, setCharges] = useState<any[]>([]);
 
     const [formData, setFormData] = useState({
         workingNumber: '',
@@ -26,6 +29,7 @@ export default function NewWorkingPage() {
         destiny: '',
         serviceId: '',
         containerTypeId: '',
+        chargeId: '',
         blBooking: '',
         quantity: '',
         weight: '',
@@ -42,17 +46,19 @@ export default function NewWorkingPage() {
 
     const loadCatalogs = async () => {
         try {
-            const [clientsData, consigneesData, servicesData, containerTypesData] = await Promise.all([
+            const [clientsData, consigneesData, servicesData, containerTypesData, chargesData] = await Promise.all([
                 clientsService.getAll(),
                 consigneesService.getAll(),
                 catalogsService.getServices(),
-                catalogsService.getContainerTypes(),
+                containerTypesService.getAll(),
+                chargesService.findAll(),
             ]);
 
             setClients(clientsData);
             setConsignees(consigneesData);
             setServices(servicesData);
             setContainerTypes(containerTypesData);
+            setCharges(chargesData);
         } catch (error) {
             console.error('Error loading catalogs:', error);
             toast.error('Error al cargar catálogos');
@@ -73,6 +79,7 @@ export default function NewWorkingPage() {
                 destiny: formData.destiny || undefined,
                 serviceId: formData.serviceId ? Number(formData.serviceId) : undefined,
                 containerTypeId: formData.containerTypeId ? Number(formData.containerTypeId) : undefined,
+                chargeId: formData.chargeId ? Number(formData.chargeId) : undefined,
                 blBooking: formData.blBooking || undefined,
                 quantity: formData.quantity ? Number(formData.quantity) : undefined,
                 weight: formData.weight ? Number(formData.weight) : undefined,
@@ -347,6 +354,23 @@ export default function NewWorkingPage() {
                                 >
                                     <option value="">Seleccionar servicio...</option>
                                     {services.map((item) => (
+                                        <option key={item.id} value={item.id}>
+                                            {item.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Carga
+                                </label>
+                                <select
+                                    value={formData.chargeId}
+                                    onChange={(e) => setFormData({ ...formData, chargeId: e.target.value })}
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                >
+                                    <option value="">Seleccionar carga...</option>
+                                    {charges.map((item) => (
                                         <option key={item.id} value={item.id}>
                                             {item.name}
                                         </option>

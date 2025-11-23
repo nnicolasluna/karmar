@@ -6,6 +6,8 @@ import { HiPlus, HiPencil, HiTrash, HiShieldCheck } from 'react-icons/hi';
 import { Modal } from '@/components/ui/Modal';
 import { rolesService } from '@/services/roles.service';
 
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+
 interface Role {
     id: string;
     name: string;
@@ -21,6 +23,7 @@ export default function RolesPage() {
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
     const [editingRole, setEditingRole] = useState<Role | null>(null);
+    const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
 
     // Form state
     const [formData, setFormData] = useState({
@@ -73,11 +76,16 @@ export default function RolesPage() {
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Está seguro de eliminar este rol?')) return;
+        setDeleteConfirm({ isOpen: true, id });
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteConfirm.id) return;
 
         try {
-            await rolesService.delete(id);
+            await rolesService.delete(deleteConfirm.id);
             toast.success('Rol eliminado correctamente');
+            setDeleteConfirm({ isOpen: false, id: null });
             loadRoles();
         } catch (error: any) {
             console.error('Error al eliminar:', error);
@@ -298,6 +306,17 @@ export default function RolesPage() {
                     </div>
                 </form>
             </Modal>
+
+            <ConfirmDialog
+                isOpen={deleteConfirm.isOpen}
+                onClose={() => setDeleteConfirm({ isOpen: false, id: null })}
+                onConfirm={confirmDelete}
+                title="Eliminar Rol"
+                message="¿Está seguro de eliminar este rol? Esta acción no se puede deshacer."
+                confirmText="Eliminar"
+                cancelText="Cancelar"
+                variant="danger"
+            />
         </div>
     );
 }

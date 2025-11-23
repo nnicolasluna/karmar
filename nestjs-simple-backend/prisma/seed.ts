@@ -27,7 +27,7 @@ async function main() {
                 'roles',
                 'invoices',
             ]),
-            actions: JSON.stringify(['*']), // Todas las acciones
+            actions: JSON.stringify(['*', 'view_financial_data', 'export_data']), // Todas las acciones
         },
     });
 
@@ -51,6 +51,8 @@ async function main() {
                 'edit_invoice',
                 'view_invoice',
                 'export_reports',
+                'view_financial_data',
+                'export_data',
             ]),
         },
     });
@@ -72,12 +74,6 @@ async function main() {
                 'edit_working',
                 'delete_working',
                 'view_working',
-                'create_purchase',
-                'edit_purchase',
-                'delete_purchase',
-                'create_sale',
-                'edit_sale',
-                'delete_sale',
                 'create_client',
                 'edit_client',
                 'create_provider',
@@ -94,8 +90,6 @@ async function main() {
             accessPrivileges: JSON.stringify(['dashboard', 'workings']),
             actions: JSON.stringify([
                 'view_working',
-                'create_purchase',
-                'create_sale',
             ]),
         },
     });
@@ -342,69 +336,39 @@ async function main() {
     console.log('✅ Container types created');
 
     // ============================================
-    // CATEGORÍAS
+    // PRODUCTS
     // ============================================
-    console.log('Creating categories...');
+    console.log('Creating products...');
 
-    const categoryPurchases = [
-        { name: 'Transporte', accountingAccount: '6100' },
-        { name: 'Almacenaje', accountingAccount: '6200' },
-        { name: 'Servicios Portuarios', accountingAccount: '6300' },
-    ];
-
-    for (const category of categoryPurchases) {
-        await prisma.categoryPurchase.create({ data: category });
-    }
-
-    const categorySales = [
-        { name: 'Servicios Logísticos', accountingAccount: '7100' },
-        { name: 'Manejo de Carga', accountingAccount: '7200' },
-    ];
-
-    for (const category of categorySales) {
-        await prisma.categorySale.create({ data: category });
-    }
-
-    console.log('✅ Categories created');
-
-    // ============================================
-    // TIPOS DE COMPRA Y VENTA
-    // ============================================
-    console.log('Creating types...');
-
-    await prisma.typePurchase.create({
-        data: {
+    const products = [
+        {
             name: 'Transporte Terrestre',
+            cost: 1500,
+            description: 'Transporte desde puerto a destino',
+            type: 'Servicio',
             providerId: 1,
-            categoryPurchaseId: 1,
         },
-    });
-
-    await prisma.typePurchase.create({
-        data: {
+        {
             name: 'Almacenaje Temporal',
+            cost: 800,
+            description: 'Almacenaje por día',
+            type: 'Servicio',
             providerId: 3,
-            categoryPurchaseId: 2,
         },
-    });
-
-    await prisma.typeSale.create({
-        data: {
-            name: 'Servicio Completo',
-            providerId: null,
-            categorySaleId: 1,
+        {
+            name: 'Precintos de Seguridad',
+            cost: 50,
+            description: 'Precintos metálicos',
+            type: 'Material',
+            providerId: 2,
         },
-    });
+    ];
 
-    await prisma.typeSale.create({
-        data: {
-            name: 'Manejo de Contenedores',
-            providerId: null,
-            categorySaleId: 2,
-        },
-    });
+    for (const product of products) {
+        await prisma.product.create({ data: product });
+    }
 
-    console.log('✅ Types created');
+    console.log('✅ Products created');
 
     // ============================================
     // WORKING DE EJEMPLO
@@ -450,7 +414,7 @@ async function main() {
     await prisma.workingPurchase.create({
         data: {
             workingId: working.id,
-            typePurchaseId: 1,
+            productId: 1, // Transporte Terrestre
             netValue: 1500,
             iva: 195,
             grossValue: 1695,
@@ -464,7 +428,7 @@ async function main() {
     await prisma.workingPurchase.create({
         data: {
             workingId: working.id,
-            typePurchaseId: 2,
+            productId: 2, // Almacenaje Temporal
             netValue: 800,
             iva: 104,
             grossValue: 904,
@@ -479,7 +443,9 @@ async function main() {
     await prisma.workingSale.create({
         data: {
             workingId: working.id,
-            typeSaleId: 1,
+            serviceId: 1, // Importación
+            type: 'Servicio',
+            category: 'Principal',
             netValue: 3500,
             iva: 455,
             grossValue: 3955,
