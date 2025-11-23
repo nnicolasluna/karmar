@@ -1,21 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
+import apiClient from '@/services/api';
 import { formatCurrency } from '@/lib/utils';
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
 
-// Schema definition
 const purchaseSchema = z.object({
-    typePurchaseId: z.string().min(1, 'El proveedor/tipo es requerido'),
-    purchaseOrderDate: z.string().min(1, 'La fecha es requerida'),
-    netValue: z.number().min(0, 'El valor debe ser mayor o igual a 0'),
-    iva: z.number().min(0, 'El IVA debe ser mayor o igual a 0'),
-    grossValue: z.number().min(0, 'El valor bruto debe ser mayor o igual a 0'),
+    productId: z.string().min(1, 'Producto es requerido'),
+    netValue: z.number().min(0, 'Valor neto debe ser mayor o igual a 0'),
+    iva: z.number().min(0, 'IVA debe ser mayor o igual a 0'),
+    grossValue: z.number().min(0),
+    state: z.string().min(1, 'Estado es requerido'),
     notes: z.string().optional(),
-    clientId: z.string().optional(),
+    purchaseOrderDate: z.date().optional(),
 });
 
 type PurchaseFormData = z.infer<typeof purchaseSchema>;
@@ -34,7 +36,10 @@ export default function WorkingPurchaseForm({
     onCancel,
 }: WorkingPurchaseFormProps) {
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [providers, setProviders] = useState<any[]>([]); // This should be loaded from API
+    const [products, setProducts] = useState<any[]>([]);
+    const [selectedDate, setSelectedDate] = useState<Date | null>(
+        initialData?.purchaseOrderDate ? new Date(initialData.purchaseOrderDate) : new Date()
+    );
 
     const {
         register,
@@ -44,165 +49,213 @@ export default function WorkingPurchaseForm({
         formState: { errors },
     } = useForm<PurchaseFormData>({
         resolver: zodResolver(purchaseSchema),
-        defaultValues: {
-            purchaseOrderDate: new Date().toISOString().split('T')[0],
+        defaultValues: initialData || {
+            productId: '',
             netValue: 0,
             iva: 0,
             grossValue: 0,
-            ...initialData,
+            state: 'CREADO',
+            notes: '',
         },
     });
 
-    // Watch values to auto-calculate gross value
+    useEffect(() => {
+        const fetchProducts = async () => {
+            try {
+                const { data } = await apiClient.get('/products');
+                setProducts(data);
+            } catch (error) {
+                console.error('Error fetching products:', error);
+                toast.error('Error al cargar productos');
+            }
+        };
+        fetchProducts();
+    }, []);
+
+    // Auto-calculate grossValue when netValue or iva changes
     const netValue = watch('netValue');
     const iva = watch('iva');
 
     useEffect(() => {
-        const gross = (Number(netValue) || 0) + (Number(iva) || 0);
+        const gross = Number(netValue || 0) + Number(iva || 0);
         setValue('grossValue', gross);
     }, [netValue, iva, setValue]);
 
     const onSubmit = async (data: PurchaseFormData) => {
-        setIsSubmitting(true);
         try {
-            const url = initialData
-                ? `${process.env.NEXT_PUBLIC_API_URL}/workings/purchases/${initialData.id}`
-                : `${process.env.NEXT_PUBLIC_API_URL}/workings/purchases`;
+            setIsSubmitting(true);
 
-            const method = initialData ? 'PATCH' : 'POST';
+            const payload = {
+                workingId: Number(workingId),
+                productId: Number(data.productId),
+                netValue: Number(data.netValue),
+                iva: Number(data.iva),
+                grossValue: Number(data.grossValue),
+                state: data.state,
+                notes: data.notes || '',
+                purchaseOrderDate: selectedDate?.toISOString() || new Date().toISOString(),
+                clientId: null,
+            };
 
-            const response = await fetch(url, {
-                method,
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    ...data,
-                    workingId,
-                    // Ensure numbers are sent as numbers
-                    netValue: Number(data.netValue),
-                    iva: Number(data.iva),
-                    grossValue: Number(data.grossValue),
-                }),
-            });
+            if (initialData) {
+                await apiClient.patch(`/workings/purchases/${initialData.id}`, payload);
+                toast.success('Compra actualizada exitosamente');
+            } else {
+                await apiClient.post('/workings/purchases', payload);
+                toast.success('Compra creada exitosamente');
+            }
 
-            if (!response.ok) throw new Error('Error al guardar la compra');
-
-            toast.success(initialData ? 'Compra actualizada' : 'Compra creada');
             onSuccess();
-        } catch (error) {
-            console.error(error);
-            toast.error('Error al guardar la compra');
+        } catch (error: any) {
+            console.error('Error:', error);
+            const errorMessage = error.response?.data?.message;
+            if (Array.isArray(errorMessage)) {
+                errorMessage.forEach((msg: string) => toast.error(msg));
+            } else {
+                toast.error(errorMessage || 'Error al guardar la compra');
+            }
         } finally {
             setIsSubmitting(false);
         }
     };
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {/* Provider/Type Purchase Selection - Placeholder for now */}
-                <div className="col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Proveedor / Tipo de Compra
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+                {/* Producto - Full width */}
+                <div className="md:col-span-2 lg:col-span-3">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Producto / Servicio *
                     </label>
                     <select
-                        {...register('typePurchaseId')}
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        {...register('productId')}
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                     >
-                        <option value="">Seleccione un proveedor...</option>
-                        {/* TODO: Populate with real data */}
-                        <option value="1">Proveedor Ejemplo 1</option>
-                        <option value="2">Proveedor Ejemplo 2</option>
+                        <option value="">Seleccione un producto...</option>
+                        {products.map((product) => (
+                            <option key={product.id} value={product.id}>
+                                {product.name} - {formatCurrency(product.cost)}
+                            </option>
+                        ))}
                     </select>
-                    {errors.typePurchaseId && (
-                        <p className="mt-1 text-sm text-red-600">{errors.typePurchaseId.message}</p>
+                    {errors.productId && (
+                        <p className="mt-1 text-sm text-red-600">{errors.productId.message}</p>
                     )}
                 </div>
 
+                {/* Fecha */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Fecha
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Fecha de Compra
                     </label>
-                    <input
-                        type="date"
-                        {...register('purchaseOrderDate')}
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                    <DatePicker
+                        selected={selectedDate}
+                        onChange={(date) => setSelectedDate(date)}
+                        dateFormat="dd/MM/yyyy"
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        placeholderText="Seleccione una fecha"
                     />
-                    {errors.purchaseOrderDate && (
-                        <p className="mt-1 text-sm text-red-600">{errors.purchaseOrderDate.message}</p>
+                </div>
+
+                {/* Estado */}
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Estado *
+                    </label>
+                    <select
+                        {...register('state')}
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                    >
+                        <option value="CREADO">Creado</option>
+                        <option value="EN_PROCESO">En Proceso</option>
+                        <option value="OBSERVADO">Observado</option>
+                        <option value="FINALIZADO">Finalizado</option>
+                    </select>
+                    {errors.state && (
+                        <p className="mt-1 text-sm text-red-600">{errors.state.message}</p>
                     )}
                 </div>
 
+                {/* Spacer */}
+                <div className="hidden lg:block"></div>
+
+                {/* Valor Neto */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Valor Neto
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Valor Neto *
                     </label>
                     <input
                         type="number"
                         step="0.01"
                         {...register('netValue', { valueAsNumber: true })}
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        placeholder="0.00"
                     />
                     {errors.netValue && (
                         <p className="mt-1 text-sm text-red-600">{errors.netValue.message}</p>
                     )}
                 </div>
 
+                {/* IVA */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                         IVA
                     </label>
                     <input
                         type="number"
                         step="0.01"
                         {...register('iva', { valueAsNumber: true })}
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        placeholder="0.00"
                     />
                     {errors.iva && (
                         <p className="mt-1 text-sm text-red-600">{errors.iva.message}</p>
                     )}
                 </div>
 
+                {/* Valor Bruto (calculado) */}
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                        Valor Bruto (Calculado)
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Valor Bruto (calculado)
                     </label>
                     <input
                         type="number"
                         step="0.01"
-                        readOnly
                         {...register('grossValue', { valueAsNumber: true })}
-                        className="mt-1 block w-full rounded-md border border-gray-300 bg-gray-100 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-600 dark:text-gray-300"
+                        readOnly
+                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-gray-600 shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
                     />
                 </div>
 
-                <div className="col-span-2">
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                {/* Notas - Full width */}
+                <div className="md:col-span-2 lg:col-span-3">
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                         Notas
                     </label>
                     <textarea
                         {...register('notes')}
                         rows={3}
-                        className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        placeholder="Notas adicionales..."
                     />
                 </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-4">
+            {/* Botones */}
+            <div className="flex justify-end gap-3 border-t border-gray-200 pt-5 dark:border-gray-700">
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                    className="rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
                 >
                     Cancelar
                 </button>
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50"
+                    className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
                 >
-                    {isSubmitting ? 'Guardando...' : initialData ? 'Actualizar' : 'Crear'}
+                    {isSubmitting ? 'Guardando...' : initialData ? 'Actualizar Compra' : 'Crear Compra'}
                 </button>
             </div>
         </form>

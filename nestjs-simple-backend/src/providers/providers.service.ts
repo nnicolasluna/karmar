@@ -24,17 +24,11 @@ export class ProvidersService {
         const provider = await this.prisma.provider.findUnique({
             where: { id },
             include: {
-                typePurchases: {
+                products: {
                     select: {
                         id: true,
                         name: true,
-                    },
-                    take: 10,
-                },
-                typeSales: {
-                    select: {
-                        id: true,
-                        name: true,
+                        cost: true,
                     },
                     take: 10,
                 },
@@ -60,15 +54,12 @@ export class ProvidersService {
     async remove(id: bigint) {
         await this.findOne(id);
 
-        const typePurchasesCount = await this.prisma.typePurchase.count({
-            where: { providerId: id },
-        });
-        const typeSalesCount = await this.prisma.typeSale.count({
+        const productsCount = await this.prisma.product.count({
             where: { providerId: id },
         });
 
-        if (typePurchasesCount > 0 || typeSalesCount > 0) {
-            throw new Error(`Cannot delete provider with ${typePurchasesCount + typeSalesCount} associated types`);
+        if (productsCount > 0) {
+            throw new Error(`Cannot delete provider with ${productsCount} associated products`);
         }
 
         await this.prisma.provider.delete({
@@ -82,13 +73,9 @@ export class ProvidersService {
         return {
             ...provider,
             id: provider.id.toString(),
-            typePurchases: provider.typePurchases?.map((tp: any) => ({
-                ...tp,
-                id: tp.id.toString(),
-            })),
-            typeSales: provider.typeSales?.map((ts: any) => ({
-                ...ts,
-                id: ts.id.toString(),
+            products: provider.products?.map((p: any) => ({
+                ...p,
+                id: p.id.toString(),
             })),
         };
     }

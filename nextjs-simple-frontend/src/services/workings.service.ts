@@ -34,7 +34,19 @@ export const workingsService = {
         return data;
     },
 
+    async duplicate(id: string): Promise<Working> {
+        const { data } = await apiClient.post<Working>(`/workings/${id}/duplicate`);
+        return data;
+    },
+
     // Purchases
+    async getPurchasesByWorking(workingId: string): Promise<WorkingPurchase[]> {
+        const { data } = await apiClient.get<WorkingPurchase[]>(
+            `/workings/${workingId}/purchases`
+        );
+        return data;
+    },
+
     async createPurchase(purchaseData: any): Promise<WorkingPurchase> {
         const { data } = await apiClient.post<WorkingPurchase>(
             '/workings/purchases',
@@ -59,6 +71,12 @@ export const workingsService = {
     },
 
     // Sales
+    async getSalesByWorking(workingId: string): Promise<WorkingSale[]> {
+        const { data } = await apiClient.get<WorkingSale[]>(
+            `/workings/${workingId}/sales`
+        );
+        return data;
+    },
     async createSale(saleData: any): Promise<WorkingSale> {
         const { data } = await apiClient.post<WorkingSale>('/workings/sales', saleData);
         return data;

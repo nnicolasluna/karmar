@@ -64,7 +64,20 @@ export class WorkingsController {
         return this.workingsService.remove(BigInt(id));
     }
 
+    @Post(':id/duplicate')
+    @ApiOperation({ summary: 'Duplicate a working' })
+    duplicate(@Param('id', ParseIntPipe) id: number, @CurrentUser() user: any) {
+        const userId = user?.sub ? BigInt(user.sub) : undefined;
+        return this.workingsService.duplicate(BigInt(id), userId);
+    }
+
     // Purchases endpoints
+    @Get(':id/purchases')
+    @ApiOperation({ summary: 'Get all purchases for a working' })
+    getPurchases(@Param('id', ParseIntPipe) id: number) {
+        return this.workingsService.getPurchasesByWorking(BigInt(id));
+    }
+
     @Post('purchases')
     @ApiOperation({ summary: 'Create a purchase for a working' })
     createPurchase(@Body() createDto: CreateWorkingPurchaseDto) {
@@ -87,6 +100,11 @@ export class WorkingsController {
     }
 
     // Sales endpoints
+    @Get(':id/sales')
+    @ApiOperation({ summary: 'Get all sales for a working' })
+    getSales(@Param('id', ParseIntPipe) id: number) {
+        return this.workingsService.getSalesByWorking(BigInt(id));
+    }
     @Post('sales')
     @ApiOperation({ summary: 'Create a sale for a working' })
     createSale(@Body() createDto: CreateWorkingSaleDto) {

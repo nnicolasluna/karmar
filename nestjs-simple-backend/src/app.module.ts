@@ -10,6 +10,10 @@ import { ProvidersModule } from './providers/providers.module';
 import { CatalogsModule } from './catalogs/catalogs.module';
 import { ServicesModule } from './services/services.module';
 import { ConsigneesModule } from './consignees/consignees.module';
+import { DashboardModule } from './dashboard/dashboard.module';
+import { ProductsModule } from './products/products.module';
+import { ContainerTypesModule } from './container-types/container-types.module';
+import { ChargesModule } from './charges/charges.module';
 
 @Module({
     imports: [
@@ -24,6 +28,10 @@ import { ConsigneesModule } from './consignees/consignees.module';
         CatalogsModule,
         ServicesModule,
         ConsigneesModule,
+        DashboardModule,
+        ProductsModule,
+        ContainerTypesModule,
+        ChargesModule,
     ],
 })
 export class AppModule { }

@@ -4,12 +4,18 @@ import { useState, useEffect } from 'react';
 import { HiPlus, HiPencil, HiTrash, HiSearch } from 'react-icons/hi';
 import { Modal } from '@/components/ui/Modal';
 
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+
+import { containerTypesService, type ContainerType } from '@/services/container-types.service';
+import { toast } from 'sonner';
+
 export default function ContainersPage() {
-    const [items, setItems] = useState<any[]>([]);
+    const [items, setItems] = useState<ContainerType[]>([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
-    const [editingItem, setEditingItem] = useState<any>(null);
+    const [editingItem, setEditingItem] = useState<ContainerType | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
     const [formData, setFormData] = useState({
         name: '',
         description: '',
@@ -24,12 +30,11 @@ export default function ContainersPage() {
 
     const loadItems = async () => {
         try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/catalogs/container-types`, {
-                headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-            });
-            if (response.ok) setItems(await response.json());
+            const data = await containerTypesService.getAll();
+            setItems(data);
         } catch (error) {
             console.error('Error:', error);
+            toast.error('Error al cargar tipos de contenedor');
         } finally {
             setLoading(false);
         }
@@ -37,38 +42,50 @@ export default function ContainersPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        const url = editingItem
-            ? `${process.env.NEXT_PUBLIC_API_URL}/catalogs/container-types/${editingItem.id}`
-            : `${process.env.NEXT_PUBLIC_API_URL}/catalogs/container-types`;
-
-        const response = await fetch(url, {
-            method: editingItem ? 'PATCH' : 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${localStorage.getItem('token')}`,
-            },
-            body: JSON.stringify(formData),
-        });
-
-        if (response.ok) {
+        try {
+            if (editingItem) {
+                await containerTypesService.update(editingItem.id, formData);
+                toast.success('Tipo de contenedor actualizado');
+            } else {
+                await containerTypesService.create(formData);
+                toast.success('Tipo de contenedor creado');
+            }
             loadItems();
             closeModal();
+        } catch (error) {
+            console.error('Error:', error);
+            toast.error('Error al guardar tipo de contenedor');
         }
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Eliminar?')) return;
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/catalogs/container-types/${id}`, {
-            method: 'DELETE',
-            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
-        });
-        if (response.ok) loadItems();
+        setDeleteConfirm({ isOpen: true, id });
     };
 
-    const openModal = (item?: any) => {
+    const confirmDelete = async () => {
+        if (!deleteConfirm.id) return;
+
+        try {
+            await containerTypesService.delete(deleteConfirm.id);
+            loadItems();
+            toast.success('Tipo de contenedor eliminado');
+            setDeleteConfirm({ isOpen: false, id: null });
+        } catch (error) {
+            console.error('Error:', error);
+            toast.error('Error al eliminar tipo de contenedor');
+        }
+    };
+
+    const openModal = (item?: ContainerType) => {
         if (item) {
             setEditingItem(item);
-            setFormData(item);
+            setFormData({
+                name: item.name,
+                description: item.description || '',
+                material: item.material || '',
+                dimensions: item.dimensions || '',
+                notes: item.notes || '',
+            });
         } else {
             setEditingItem(null);
             setFormData({ name: '', description: '', material: '', dimensions: '', notes: '' });
@@ -177,6 +194,17 @@ export default function ContainersPage() {
                     </div>
                 </form>
             </Modal>
+
+            <ConfirmDialog
+                isOpen={deleteConfirm.isOpen}
+                onClose={() => setDeleteConfirm({ isOpen: false, id: null })}
+                onConfirm={confirmDelete}
+                title="Eliminar Contenedor"
+                message="¿Está seguro de eliminar este contenedor? Esta acción no se puede deshacer."
+                confirmText="Eliminar"
+                cancelText="Cancelar"
+                variant="danger"
+            />
         </div>
     );
 }

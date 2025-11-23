@@ -6,7 +6,10 @@ import { HiArrowLeft, HiSave } from 'react-icons/hi';
 import { toast } from 'sonner';
 import { workingsService } from '@/services/workings.service';
 import { clientsService } from '@/services/clients.service';
+import { consigneesService } from '@/services/consignees.service';
 import { catalogsService } from '@/services/catalogs.service';
+import { containerTypesService } from '@/services/container-types.service';
+import { chargesService } from '@/services/charges.service';
 import type { Working } from '@/types/working';
 
 export default function EditWorkingPage() {
@@ -17,18 +20,28 @@ export default function EditWorkingPage() {
     const [initialLoading, setInitialLoading] = useState(true);
     const [clients, setClients] = useState<any[]>([]);
     const [consignees, setConsignees] = useState<any[]>([]);
+    const [services, setServices] = useState<any[]>([]);
     const [containerTypes, setContainerTypes] = useState<any[]>([]);
     const [charges, setCharges] = useState<any[]>([]);
 
     const [formData, setFormData] = useState({
+        workingNumber: '',
         ship: '',
         turn: '',
         blBooking: '',
+        destiny: '',
         operationDate: '',
+        receptionDate: '',
         clientId: '',
         consigneeId: '',
+        serviceId: '',
         containerTypeId: '',
         chargeId: '',
+        quantity: '',
+        weight: '',
+        brandContainer: '',
+        storage: '',
+        state: '',
     });
 
     useEffect(() => {
@@ -37,29 +50,40 @@ export default function EditWorkingPage() {
 
     const loadData = async () => {
         try {
-            const [workingData, clientsData, consigneesData, containerTypesData, chargesData] = await Promise.all([
+            const [workingData, clientsData, consigneesData, servicesData, containerTypesData, chargesData] = await Promise.all([
                 workingsService.getById(id),
                 clientsService.getAll(),
-                catalogsService.getConsignees(),
-                catalogsService.getContainerTypes(),
-                catalogsService.getCharges(),
+                consigneesService.getAll(),
+                catalogsService.getServices(),
+                containerTypesService.getAll(),
+                chargesService.findAll(),
             ]);
 
             setClients(clientsData);
             setConsignees(consigneesData);
+            setServices(servicesData);
             setContainerTypes(containerTypesData);
             setCharges(chargesData);
 
             // Populate form with existing data
             setFormData({
+                workingNumber: workingData.workingNumber || '',
                 ship: workingData.ship || '',
                 turn: workingData.turn || '',
                 blBooking: workingData.blBooking || '',
-                operationDate: workingData.operationDate || '',
+                destiny: workingData.destiny || '',
+                operationDate: workingData.operationDate ? new Date(workingData.operationDate).toISOString().split('T')[0] : '',
+                receptionDate: workingData.receptionDate ? new Date(workingData.receptionDate).toISOString().split('T')[0] : '',
                 clientId: workingData.clientId || '',
                 consigneeId: workingData.consigneeId || '',
+                serviceId: workingData.serviceId || '',
                 containerTypeId: workingData.containerTypeId || '',
                 chargeId: workingData.chargeId || '',
+                quantity: workingData.quantity?.toString() || '',
+                weight: workingData.weight?.toString() || '',
+                brandContainer: workingData.brandContainer || '',
+                storage: workingData.storage || '',
+                state: workingData.state || '',
             });
         } catch (error) {
             console.error('Error loading data:', error);
@@ -75,14 +99,23 @@ export default function EditWorkingPage() {
 
         try {
             const dataToSend = {
+                workingNumber: formData.workingNumber || undefined,
                 ship: formData.ship,
                 turn: formData.turn || undefined,
                 blBooking: formData.blBooking || undefined,
+                destiny: formData.destiny || undefined,
                 operationDate: formData.operationDate || undefined,
+                receptionDate: formData.receptionDate || undefined,
                 clientId: formData.clientId ? Number(formData.clientId) : undefined,
                 consigneeId: formData.consigneeId ? Number(formData.consigneeId) : undefined,
+                serviceId: formData.serviceId ? Number(formData.serviceId) : undefined,
                 containerTypeId: formData.containerTypeId ? Number(formData.containerTypeId) : undefined,
                 chargeId: formData.chargeId ? Number(formData.chargeId) : undefined,
+                quantity: formData.quantity ? Number(formData.quantity) : undefined,
+                weight: formData.weight ? Number(formData.weight) : undefined,
+                brandContainer: formData.brandContainer || undefined,
+                storage: formData.storage || undefined,
+                state: formData.state || undefined,
             };
 
             await workingsService.update(id, dataToSend);
@@ -130,6 +163,18 @@ export default function EditWorkingPage() {
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                             <div>
                                 <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Número de Working
+                                </label>
+                                <input
+                                    type="text"
+                                    value={formData.workingNumber}
+                                    onChange={(e) => setFormData({ ...formData, workingNumber: e.target.value })}
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    placeholder="Ej: WRK-2024-001"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                     Nave *
                                 </label>
                                 <input
@@ -162,6 +207,104 @@ export default function EditWorkingPage() {
                                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 />
                             </div>
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Destino
+                                </label>
+                                <input
+                                    type="text"
+                                    value={formData.destiny}
+                                    onChange={(e) => setFormData({ ...formData, destiny: e.target.value })}
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Estado
+                                </label>
+                                <select
+                                    value={formData.state}
+                                    onChange={(e) => setFormData({ ...formData, state: e.target.value })}
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                >
+                                    <option value="">Seleccionar estado...</option>
+                                    <option value="CREADO">Creado</option>
+                                    <option value="EN_PROCESO">En Proceso</option>
+                                    <option value="OBSERVADO">Observado</option>
+                                    <option value="FINALIZADO">Finalizado</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Contenedor */}
+                    <div>
+                        <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
+                            Información del Contenedor
+                        </h2>
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Tipo de Contenedor
+                                </label>
+                                <select
+                                    value={formData.containerTypeId}
+                                    onChange={(e) => setFormData({ ...formData, containerTypeId: e.target.value })}
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                >
+                                    <option value="">Seleccionar tipo...</option>
+                                    {containerTypes.map((item) => (
+                                        <option key={item.id} value={item.id}>
+                                            {item.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Marca de Contenedor
+                                </label>
+                                <input
+                                    type="text"
+                                    value={formData.brandContainer}
+                                    onChange={(e) => setFormData({ ...formData, brandContainer: e.target.value })}
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Cantidad
+                                </label>
+                                <input
+                                    type="number"
+                                    value={formData.quantity}
+                                    onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Peso
+                                </label>
+                                <input
+                                    type="number"
+                                    step="0.01"
+                                    value={formData.weight}
+                                    onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Almacenamiento
+                                </label>
+                                <input
+                                    type="text"
+                                    value={formData.storage}
+                                    onChange={(e) => setFormData({ ...formData, storage: e.target.value })}
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                />
+                            </div>
                         </div>
                     </div>
 
@@ -171,6 +314,17 @@ export default function EditWorkingPage() {
                             Fechas
                         </h2>
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div>
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                    Fecha de Recepción
+                                </label>
+                                <input
+                                    type="date"
+                                    value={formData.receptionDate}
+                                    onChange={(e) => setFormData({ ...formData, receptionDate: e.target.value })}
+                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                />
+                            </div>
                             <div>
                                 <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                     Fecha de Operación
@@ -227,15 +381,15 @@ export default function EditWorkingPage() {
                             </div>
                             <div>
                                 <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    Tipo de Contenedor
+                                    Servicio
                                 </label>
                                 <select
-                                    value={formData.containerTypeId}
-                                    onChange={(e) => setFormData({ ...formData, containerTypeId: e.target.value })}
+                                    value={formData.serviceId}
+                                    onChange={(e) => setFormData({ ...formData, serviceId: e.target.value })}
                                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 >
-                                    <option value="">Seleccionar tipo...</option>
-                                    {containerTypes.map((item) => (
+                                    <option value="">Seleccionar servicio...</option>
+                                    {services.map((item) => (
                                         <option key={item.id} value={item.id}>
                                             {item.name}
                                         </option>
@@ -244,14 +398,14 @@ export default function EditWorkingPage() {
                             </div>
                             <div>
                                 <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    Cargo
+                                    Carga
                                 </label>
                                 <select
                                     value={formData.chargeId}
                                     onChange={(e) => setFormData({ ...formData, chargeId: e.target.value })}
                                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 >
-                                    <option value="">Seleccionar cargo...</option>
+                                    <option value="">Seleccionar carga...</option>
                                     {charges.map((item) => (
                                         <option key={item.id} value={item.id}>
                                             {item.name}

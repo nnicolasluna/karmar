@@ -8,7 +8,7 @@ interface ModalProps {
     onClose: () => void;
     title: string;
     children: ReactNode;
-    size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
+    size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'wide' | 'full';
 }
 
 export function Modal({ isOpen, onClose, title, children, size = 'lg' }: ModalProps) {
@@ -20,6 +20,7 @@ export function Modal({ isOpen, onClose, title, children, size = 'lg' }: ModalPr
         lg: 'max-w-lg',
         xl: 'max-w-xl',
         '2xl': 'max-w-2xl',
+        wide: 'max-w-[85vw]',
         full: 'max-w-full mx-4',
     };
 

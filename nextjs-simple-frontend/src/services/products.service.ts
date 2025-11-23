@@ -2,8 +2,11 @@ import apiClient from './api';
 import type { Product, CreateProductData, UpdateProductData } from '@/types/product';
 
 export const productsService = {
-    async getAll(activeOnly?: boolean): Promise<Product[]> {
-        const params = activeOnly ? { activeOnly: 'true' } : {};
+    async getAll(activeOnly?: boolean, providerId?: string): Promise<Product[]> {
+        const params: any = {};
+        if (activeOnly) params.activeOnly = 'true';
+        if (providerId) params.providerId = providerId;
+
         const { data } = await apiClient.get<Product[]>('/products', { params });
         return data;
     },

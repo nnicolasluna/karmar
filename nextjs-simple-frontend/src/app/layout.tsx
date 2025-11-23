@@ -7,7 +7,7 @@ const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
     title: 'Karmar - Gestión de Workings',
-    description: 'Frontend moderno con Next.js 15 y TailwindCSS',
+    description: 'Sistema integral para la gestión y control de operaciones logísticas.',
 };
 
 export default function RootLayout({

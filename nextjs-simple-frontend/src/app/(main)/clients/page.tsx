@@ -6,12 +6,15 @@ import { Modal } from '@/components/ui/Modal';
 import { clientsService, type Client } from '@/services/clients.service';
 import { toast } from 'sonner';
 
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+
 export default function ClientsPage() {
     const [clients, setClients] = useState<Client[]>([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
     const [editingClient, setEditingClient] = useState<Client | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
     const [formData, setFormData] = useState({
         name: '',
         contact: '',
@@ -56,12 +59,17 @@ export default function ClientsPage() {
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Está seguro de eliminar este cliente?')) return;
+        setDeleteConfirm({ isOpen: true, id });
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteConfirm.id) return;
 
         try {
-            await clientsService.delete(id);
+            await clientsService.delete(deleteConfirm.id);
             loadClients();
             toast.success('Cliente eliminado');
+            setDeleteConfirm({ isOpen: false, id: null });
         } catch (error) {
             console.error('Error deleting client:', error);
             toast.error('Error al eliminar cliente');
@@ -275,6 +283,17 @@ export default function ClientsPage() {
                     </div>
                 </form>
             </Modal>
+
+            <ConfirmDialog
+                isOpen={deleteConfirm.isOpen}
+                onClose={() => setDeleteConfirm({ isOpen: false, id: null })}
+                onConfirm={confirmDelete}
+                title="Eliminar Cliente"
+                message="¿Está seguro de eliminar este cliente? Esta acción no se puede deshacer."
+                confirmText="Eliminar"
+                cancelText="Cancelar"
+                variant="danger"
+            />
         </div>
     );
 }

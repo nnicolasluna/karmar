@@ -113,7 +113,7 @@ export class CreateWorkingDto {
     @IsString()
     storage?: string;
 
-    @ApiProperty({ required: false, enum: ['CREADO', 'EN_PROCESO', 'OBSERVADO', 'FINALIZADO'] })
+    @ApiProperty({ required: false, enum: ['CREADO', 'EN_PROCESO', 'OBSERVADO', 'FINALIZADO', 'CANCELADO'] })
     @IsOptional()
     @IsString()
     state?: string;
@@ -230,7 +230,7 @@ export class CreateWorkingPurchaseDto {
 
     @ApiProperty()
     @IsInt()
-    typePurchaseId: number;
+    productId: number;
 
     @ApiProperty()
     @IsNumber()
@@ -269,7 +269,7 @@ export class UpdateWorkingPurchaseDto {
     @ApiProperty({ required: false })
     @IsOptional()
     @IsInt()
-    typePurchaseId?: number;
+    productId?: number;
 
     @ApiProperty({ required: false })
     @IsOptional()
@@ -312,9 +312,20 @@ export class CreateWorkingSaleDto {
     @IsInt()
     workingId: number;
 
-    @ApiProperty()
+    @ApiProperty({ required: false })
+    @IsOptional()
     @IsInt()
-    typeSaleId: number;
+    serviceId?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    type?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    category?: string;
 
     @ApiProperty()
     @IsNumber()
@@ -353,7 +364,17 @@ export class UpdateWorkingSaleDto {
     @ApiProperty({ required: false })
     @IsOptional()
     @IsInt()
-    typeSaleId?: number;
+    serviceId?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    type?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    category?: string;
 
     @ApiProperty({ required: false })
     @IsOptional()

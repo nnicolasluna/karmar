@@ -17,6 +17,7 @@ import {
     HiMenu,
     HiX,
     HiLogout,
+    HiCollection,
 } from 'react-icons/hi';
 import { FaBox, FaWarehouse, FaFileInvoiceDollar } from 'react-icons/fa';
 
@@ -66,6 +67,7 @@ export default function DashboardLayout({
         { label: 'Consignatarios', href: '/consignees', icon: HiOfficeBuilding, view: 'consignees' },
         { label: 'Contenedores', href: '/containers', icon: FaWarehouse, view: 'containers' },
         { label: 'Productos', href: '/products', icon: FaBox, view: 'products' },
+        { label: 'Cargas', href: '/charges', icon: HiCollection, view: 'charges' },
         { label: 'Servicios', href: '/services', icon: FaFileInvoiceDollar, view: 'services' },
         { label: 'Usuarios', href: '/users', icon: HiUsers, view: 'users' },
         { label: 'Roles', href: '/roles', icon: HiShieldCheck, view: 'roles' },

@@ -4,7 +4,9 @@ import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { HiPlus, HiPencil, HiTrash, HiSearch } from 'react-icons/hi';
 import { Modal } from '@/components/ui/Modal';
-import { catalogsService, type Charge } from '@/services/catalogs.service';
+import { chargesService as catalogsService, type Charge } from '@/services/charges.service';
+
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 export default function ServicesPage() {
     const [items, setItems] = useState<Charge[]>([]);
@@ -12,6 +14,7 @@ export default function ServicesPage() {
     const [modalOpen, setModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<Charge | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
+    const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
     const [formData, setFormData] = useState({
         name: '',
         description: '',
@@ -24,7 +27,7 @@ export default function ServicesPage() {
 
     const loadItems = async () => {
         try {
-            const data = await catalogsService.getCharges();
+            const data = await catalogsService.findAll();
             setItems(data);
         } catch (error) {
             console.error('Error:', error);
@@ -39,10 +42,10 @@ export default function ServicesPage() {
 
         try {
             if (editingItem) {
-                await catalogsService.updateCharge(editingItem.id, formData);
+                await catalogsService.update(editingItem.id, formData);
                 toast.success('Servicio actualizado');
             } else {
-                await catalogsService.createCharge(formData);
+                await catalogsService.create(formData);
                 toast.success('Servicio creado');
             }
             loadItems();
@@ -55,11 +58,16 @@ export default function ServicesPage() {
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('¿Eliminar?')) return;
+        setDeleteConfirm({ isOpen: true, id });
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteConfirm.id) return;
         try {
-            await catalogsService.deleteCharge(id);
+            await catalogsService.remove(deleteConfirm.id);
             loadItems();
             toast.success('Servicio eliminado');
+            setDeleteConfirm({ isOpen: false, id: null });
         } catch (error) {
             console.error('Error:', error);
             toast.error('Error al eliminar servicio');
@@ -170,6 +178,17 @@ export default function ServicesPage() {
                     </div>
                 </form>
             </Modal>
+
+            <ConfirmDialog
+                isOpen={deleteConfirm.isOpen}
+                onClose={() => setDeleteConfirm({ isOpen: false, id: null })}
+                onConfirm={confirmDelete}
+                title="Eliminar Servicio"
+                message="¿Está seguro de eliminar este servicio? Esta acción no se puede deshacer."
+                confirmText="Eliminar"
+                cancelText="Cancelar"
+                variant="danger"
+            />
         </div>
     );
 }

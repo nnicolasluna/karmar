@@ -7,7 +7,7 @@ export class ServicesService {
     constructor(private prisma: PrismaService) { }
 
     async create(createServiceDto: CreateServiceDto) {
-        return this.prisma.service.create({
+        const service = await this.prisma.service.create({
             data: {
                 name: createServiceDto.name,
                 cost: createServiceDto.cost,
@@ -15,12 +15,22 @@ export class ServicesService {
                 notes: createServiceDto.notes,
             },
         });
+
+        return {
+            ...service,
+            id: service.id.toString(),
+        };
     }
 
     async findAll() {
-        return this.prisma.service.findMany({
+        const services = await this.prisma.service.findMany({
             orderBy: { name: 'asc' },
         });
+
+        return services.map(s => ({
+            ...s,
+            id: s.id.toString(),
+        }));
     }
 
     async findOne(id: bigint) {
@@ -32,13 +42,16 @@ export class ServicesService {
             throw new NotFoundException(`Service with ID ${id} not found`);
         }
 
-        return service;
+        return {
+            ...service,
+            id: service.id.toString(),
+        };
     }
 
     async update(id: bigint, updateServiceDto: UpdateServiceDto) {
         await this.findOne(id); // Check if exists
 
-        return this.prisma.service.update({
+        const service = await this.prisma.service.update({
             where: { id },
             data: {
                 name: updateServiceDto.name,
@@ -47,13 +60,23 @@ export class ServicesService {
                 notes: updateServiceDto.notes,
             },
         });
+
+        return {
+            ...service,
+            id: service.id.toString(),
+        };
     }
 
     async remove(id: bigint) {
         await this.findOne(id); // Check if exists
 
-        return this.prisma.service.delete({
+        const service = await this.prisma.service.delete({
             where: { id },
         });
+
+        return {
+            ...service,
+            id: service.id.toString(),
+        };
     }
 }
