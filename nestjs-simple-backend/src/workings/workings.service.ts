@@ -40,14 +40,9 @@ export class WorkingsService {
 
         // Prepare dates
         const data: any = { ...workingData };
-        if (data.receptionDate) data.receptionDate = new Date(data.receptionDate);
-        if (data.operationDate) data.operationDate = new Date(data.operationDate);
         if (data.clientId) data.clientId = BigInt(data.clientId);
         if (data.consigneeId) data.consigneeId = BigInt(data.consigneeId);
         if (data.serviceId) data.serviceId = BigInt(data.serviceId);
-        if (data.containerTypeId)
-            data.containerTypeId = BigInt(data.containerTypeId);
-        if (data.chargeId) data.chargeId = BigInt(data.chargeId);
         if (data.invoiceId) data.invoiceId = BigInt(data.invoiceId);
 
         const working = await this.prisma.working.create({
@@ -96,16 +91,17 @@ export class WorkingsService {
 
     async findAll(filters?: any) {
         const where: any = {};
+        const serviceWhere: any = {};
 
         if (filters?.clientId) where.clientId = BigInt(filters.clientId);
 
-        // Date filters
+        // Date filters (now on Service)
         if (filters?.startDate) {
-            where.operationDate = { gte: new Date(filters.startDate) };
+            serviceWhere.operationDate = { gte: new Date(filters.startDate) };
         }
         if (filters?.endDate) {
-            where.operationDate = {
-                ...where.operationDate,
+            serviceWhere.operationDate = {
+                ...serviceWhere.operationDate,
                 lte: new Date(filters.endDate),
             };
         }
@@ -116,10 +112,14 @@ export class WorkingsService {
             const nextDate = new Date(date);
             nextDate.setDate(date.getDate() + 1);
 
-            where.receptionDate = {
+            serviceWhere.receptionDate = {
                 gte: date,
                 lt: nextDate,
             };
+        }
+
+        if (Object.keys(serviceWhere).length > 0) {
+            where.service = serviceWhere;
         }
 
         // Text filters (partial match)
@@ -141,7 +141,7 @@ export class WorkingsService {
         const workings = await this.prisma.working.findMany({
             where,
             include: this.getIncludeOptions(),
-            orderBy: [{ operationDate: 'desc' }, { id: 'desc' }],
+            orderBy: [{ service: { operationDate: 'desc' } }, { id: 'desc' }],
         });
 
         return workings.map((w) => this.formatWorking(w));
@@ -182,14 +182,9 @@ export class WorkingsService {
         await this.findOne(id);
 
         const data: any = { ...updateWorkingDto };
-        if (data.receptionDate) data.receptionDate = new Date(data.receptionDate);
-        if (data.operationDate) data.operationDate = new Date(data.operationDate);
         if (data.clientId) data.clientId = BigInt(data.clientId);
         if (data.consigneeId) data.consigneeId = BigInt(data.consigneeId);
         if (data.serviceId) data.serviceId = BigInt(data.serviceId);
-        if (data.containerTypeId)
-            data.containerTypeId = BigInt(data.containerTypeId);
-        if (data.chargeId) data.chargeId = BigInt(data.chargeId);
         if (data.invoiceId) data.invoiceId = BigInt(data.invoiceId);
 
         const working = await this.prisma.working.update({
@@ -231,7 +226,10 @@ export class WorkingsService {
     async duplicate(id: bigint, userId: bigint) {
         const existingWorking = await this.prisma.working.findUnique({
             where: { id },
-            include: { workingAdditionalData: true },
+            include: { 
+                workingAdditionalData: true,
+                service: true,
+            },
         });
 
         if (!existingWorking) {
@@ -245,14 +243,27 @@ export class WorkingsService {
             const createdAdditional = await this.prisma.workingAdditionalData.create({
                 data: {
                     ...additionalData,
-                    epiTranslateDate: null, // Reset dates in additional data? Maybe keep them or reset? Plan said copy. Let's keep them but maybe reset specific ones?
-                    // Actually, for a new operation, these dates likely change. Let's reset them to null to be safe.
+                    epiTranslateDate: null,
                     emptyReturn: null,
                     paidGate: null,
                     demurrage: null,
                 },
             });
             additionalDataId = createdAdditional.id;
+        }
+
+        // Clone Service
+        let newServiceId = null;
+        if (existingWorking.service) {
+            const { id, ...serviceData } = existingWorking.service;
+            const newService = await this.prisma.service.create({
+                data: {
+                    ...serviceData,
+                    receptionDate: new Date(),
+                    operationDate: null,
+                }
+            });
+            newServiceId = newService.id;
         }
 
         // Create new working
@@ -265,10 +276,10 @@ export class WorkingsService {
             saleTotal,
             profitLoss,
             invoiceId,
-            receptionDate,
-            operationDate,
             state,
             workingNumber,
+            serviceId,
+            service,
             ...workingData
         } = existingWorking;
 
@@ -277,9 +288,8 @@ export class WorkingsService {
                 ...workingData,
                 workingNumber: workingNumber ? `${workingNumber} (Copy)` : null,
                 state: 'CREADO',
-                receptionDate: new Date(),
-                operationDate: null,
                 workingAdditionalDataId: additionalDataId,
+                serviceId: newServiceId,
                 createUserId: userId,
                 purchaseTotal: 0,
                 saleTotal: 0,
@@ -288,7 +298,7 @@ export class WorkingsService {
             include: this.getIncludeOptions(),
         });
 
-        // Add initial sale if service exists (replicating create logic)
+        // Add initial sale if service exists
         if (newWorking.serviceId) {
             const service = await this.prisma.service.findUnique({
                 where: { id: newWorking.serviceId },
@@ -502,9 +512,12 @@ export class WorkingsService {
         return {
             client: true,
             consignee: true,
-            service: true,
-            containerType: true,
-            charge: true,
+            service: {
+                include: {
+                    containerType: true,
+                    charge: true,
+                }
+            },
             invoice: true,
             workingAdditionalData: true,
             createUser: {
@@ -524,8 +537,6 @@ export class WorkingsService {
             clientId: working.clientId?.toString(),
             consigneeId: working.consigneeId?.toString(),
             serviceId: working.serviceId?.toString(),
-            containerTypeId: working.containerTypeId?.toString(),
-            chargeId: working.chargeId?.toString(),
             invoiceId: working.invoiceId?.toString(),
             workingAdditionalDataId: working.workingAdditionalDataId?.toString(),
             createUserId: working.createUserId?.toString(),
@@ -536,13 +547,14 @@ export class WorkingsService {
                 ? { ...working.consignee, id: working.consignee.id.toString() }
                 : null,
             service: working.service
-                ? { ...working.service, id: working.service.id.toString() }
-                : null,
-            containerType: working.containerType
-                ? { ...working.containerType, id: working.containerType.id.toString() }
-                : null,
-            charge: working.charge
-                ? { ...working.charge, id: working.charge.id.toString() }
+                ? {
+                    ...working.service,
+                    id: working.service.id.toString(),
+                    containerTypeId: working.service.containerTypeId?.toString(),
+                    chargeId: working.service.chargeId?.toString(),
+                    containerType: working.service.containerType ? { ...working.service.containerType, id: working.service.containerType.id.toString() } : null,
+                    charge: working.service.charge ? { ...working.service.charge, id: working.service.charge.id.toString() } : null,
+                }
                 : null,
             invoice: working.invoice
                 ? { ...working.invoice, id: working.invoice.id.toString() }

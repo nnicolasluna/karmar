@@ -30,7 +30,7 @@ export class DashboardService {
         const recentWorkings = await this.prisma.working.findMany({
             take: 5,
             orderBy: {
-                receptionDate: 'desc',
+                id: 'desc',
             },
             include: {
                 client: true,
@@ -73,7 +73,7 @@ export class DashboardService {
                 state: w.state,
                 clientName: w.client?.name || 'N/A',
                 serviceName: w.service?.name || 'N/A',
-                receptionDate: w.receptionDate,
+                receptionDate: w.service?.receptionDate,
                 profitLoss: Number(w.profitLoss || 0),
             })),
             topClients: topClients.map((c) => ({

@@ -28,11 +28,11 @@ export class ClientsService {
                     select: {
                         id: true,
                         ship: true,
-                        operationDate: true,
                         profitLoss: true,
+                        workingNumber: true,
                     },
                     take: 10,
-                    orderBy: { operationDate: 'desc' },
+                    orderBy: { id: 'desc' },
                 },
             },
         });

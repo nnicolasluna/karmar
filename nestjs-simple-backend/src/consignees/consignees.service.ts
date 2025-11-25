@@ -29,10 +29,9 @@ export class ConsigneesService {
                         id: true,
                         workingNumber: true,
                         ship: true,
-                        operationDate: true,
                     },
                     take: 10,
-                    orderBy: { operationDate: 'desc' },
+                    orderBy: { id: 'desc' },
                 },
             },
         });

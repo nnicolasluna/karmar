@@ -384,6 +384,24 @@ async function main() {
         },
     });
 
+    // Crear servicio específico para el working de ejemplo (ya que Service ahora contiene datos operativos)
+    const workingService = await prisma.service.create({
+        data: {
+            name: 'Importación Operativa',
+            cost: 2500,
+            description: 'Servicio específico para el working WK-2024-001',
+            weight: 25000, // Peso movido de Working a Service
+            quantity: 2,
+            brandContainer: 'MAERSK',
+            receptionDate: new Date('2024-11-05'),
+            operationDate: new Date('2024-11-08'),
+            storage: 'A-101',
+            containerTypeId: 2, // 40' Standard
+            chargeId: 1, // Almacenaje
+            notes: 'Servicio operativo con todos los detalles',
+        },
+    });
+
     const working = await prisma.working.create({
         data: {
             workingNumber: 'WK-2024-001',
@@ -392,16 +410,8 @@ async function main() {
             clientId: 1,
             consigneeId: 1,
             destiny: 'La Paz, Bolivia',
-            serviceId: 1, // Importación
-            containerTypeId: 2,
+            serviceId: workingService.id,
             blBooking: 'BL123456',
-            quantity: 2,
-            chargeId: 1,
-            weight: 25000,
-            brandContainer: 'MAERSK',
-            receptionDate: new Date('2024-11-05'),
-            operationDate: new Date('2024-11-08'),
-            storage: 'A-101',
             purchaseTotal: 0,
             saleTotal: 0,
             profitLoss: 0,
@@ -443,7 +453,7 @@ async function main() {
     await prisma.workingSale.create({
         data: {
             workingId: working.id,
-            serviceId: 1, // Importación
+            serviceId: workingService.id, // Usar el servicio específico creado
             type: 'Servicio',
             category: 'Principal',
             netValue: 3500,
