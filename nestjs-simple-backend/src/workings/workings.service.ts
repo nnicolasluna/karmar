@@ -45,6 +45,11 @@ export class WorkingsService {
         if (data.serviceId) data.serviceId = BigInt(data.serviceId);
         if (data.invoiceId) data.invoiceId = BigInt(data.invoiceId);
 
+        // Auto-generate working number if not provided
+        if (!data.workingNumber) {
+            data.workingNumber = await this.generateWorkingNumber();
+        }
+
         const working = await this.prisma.working.create({
             data: {
                 ...data,
@@ -75,7 +80,7 @@ export class WorkingsService {
                     state: 'CREADO',
                     notes: `Servicio Inicial: ${service.name}`,
                     saleOrderDate: new Date().toISOString(),
-                    clientId: Number(working.clientId),
+                    clientId: working.clientId ? Number(working.clientId) : undefined,
                 });
             }
         }
@@ -286,7 +291,7 @@ export class WorkingsService {
         const newWorking = await this.prisma.working.create({
             data: {
                 ...workingData,
-                workingNumber: workingNumber ? `${workingNumber} (Copy)` : null,
+                workingNumber: await this.generateWorkingNumber(),
                 state: 'CREADO',
                 workingAdditionalDataId: additionalDataId,
                 serviceId: newServiceId,
@@ -316,7 +321,7 @@ export class WorkingsService {
                     state: 'CREADO',
                     notes: `Servicio Inicial: ${service.name}`,
                     saleOrderDate: new Date().toISOString(),
-                    clientId: Number(newWorking.clientId),
+                    clientId: newWorking.clientId ? Number(newWorking.clientId) : undefined,
                 });
             }
         }
@@ -610,11 +615,72 @@ export class WorkingsService {
                 ? {
                     ...sale.service,
                     id: sale.service.id.toString(),
+                    containerTypeId: sale.service.containerTypeId?.toString(),
+                    chargeId: sale.service.chargeId?.toString(),
                 }
                 : null,
             client: sale.client
                 ? { ...sale.client, id: sale.client.id.toString() }
                 : null,
         };
+    }
+
+    private async generateWorkingNumber(): Promise<string> {
+        const lastWorking = await this.prisma.working.findFirst({
+            where: {
+                workingNumber: {
+                    not: null,
+                },
+            },
+            orderBy: {
+                id: 'desc',
+            },
+        });
+
+        if (!lastWorking || !lastWorking.workingNumber) {
+            return 'WA0001';
+        }
+
+        const lastNumber = lastWorking.workingNumber;
+        // Expected format: WA0001
+        const match = lastNumber.match(/^([A-Z]+)(\d+)$/);
+
+        if (!match) {
+            // Fallback if format doesn't match
+            return 'WA0001';
+        }
+
+        let prefix = match[1];
+        let number = parseInt(match[2], 10);
+
+        number++;
+
+        if (number > 9999) {
+            number = 1;
+            prefix = this.incrementPrefix(prefix);
+        }
+
+        return `${prefix}${number.toString().padStart(4, '0')}`;
+    }
+
+    private incrementPrefix(prefix: string): string {
+        // Simple increment for 2-letter prefix: WA -> WB -> WC ... -> WZ -> XA ...
+        // For this specific requirement: WA -> WB
+        // Let's implement a generic incrementer for the last character
+        const chars = prefix.split('');
+        let i = chars.length - 1;
+
+        while (i >= 0) {
+            if (chars[i] === 'Z') {
+                chars[i] = 'A';
+                i--;
+            } else {
+                chars[i] = String.fromCharCode(chars[i].charCodeAt(0) + 1);
+                return chars.join('');
+            }
+        }
+
+        // If we overflowed (e.g. ZZ -> AAA), add 'A' to start
+        return 'A' + chars.join('');
     }
 }
