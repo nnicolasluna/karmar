@@ -30,6 +30,11 @@ export class CreateServiceDto {
     @ApiProperty({ required: false })
     @IsOptional()
     @IsString()
+    turn?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
     notes?: string;
 
     @ApiProperty({ required: false })
@@ -88,6 +93,11 @@ export class UpdateServiceDto {
     @IsOptional()
     @IsNumber()
     weight?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    turn?: string;
 
     @ApiProperty({ required: false })
     @IsOptional()

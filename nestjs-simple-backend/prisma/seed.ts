@@ -391,6 +391,7 @@ async function main() {
             cost: 2500,
             description: 'Servicio específico para el working WK-2024-001',
             weight: 25000, // Peso movido de Working a Service
+            turn: 'T-001', // Turno movido de Working a Service
             quantity: 2,
             brandContainer: 'MAERSK',
             receptionDate: new Date('2024-11-05'),
@@ -406,7 +407,6 @@ async function main() {
         data: {
             workingNumber: 'WK-2024-001',
             ship: 'MSC Oscar',
-            turn: 'T-001',
             clientId: 1,
             consigneeId: 1,
             destiny: 'La Paz, Bolivia',

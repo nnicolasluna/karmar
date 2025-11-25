@@ -106,6 +106,7 @@ model Service {
   cost            Decimal?  @db.Decimal
   description     String?
   weight          Decimal?  @db.Decimal
+  turn            String?
   quantity        Int?
   brandContainer  String?   @map("brand_container")
   receptionDate   DateTime? @map("reception_date") @db.Date
@@ -200,7 +201,6 @@ model Working {
   id                      BigInt        @id @default(autoincrement())
   workingNumber           String?       @map("working_number")
   ship                    String?
-  turn                    String?
   clientId                BigInt?       @map("client_id")
   consigneeId             BigInt?       @map("consignee_id")
   destiny                 String?

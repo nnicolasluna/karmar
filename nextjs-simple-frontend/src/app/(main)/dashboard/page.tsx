@@ -58,13 +58,13 @@ export default function DashboardPage() {
 
             <div className={`grid gap-6 ${canViewFinancial ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-1'}`}>
                 <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                    <div className="flex items-center justify-between">
-                        <div>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex-1">
                             <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Workings</p>
-                            <p className="mt-2 text-3xl font-bold text-gray-900 dark:text-white">{stats?.totalWorkings || 0}</p>
+                            <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">{stats?.totalWorkings || 0}</p>
                         </div>
-                        <div className="rounded-full bg-blue-100 p-3 dark:bg-blue-900/30">
-                            <HiDocumentText className="h-6 w-6 text-blue-600 dark:text-blue-400" />
+                        <div className="flex-shrink-0 self-start rounded-full bg-blue-100 p-3 dark:bg-blue-900/30 sm:self-center">
+                            <HiDocumentText className="h-5 w-5 text-blue-600 dark:text-blue-400 sm:h-6 sm:w-6" />
                         </div>
                     </div>
                 </div>
@@ -72,39 +72,39 @@ export default function DashboardPage() {
                 {canViewFinancial && (
                     <>
                         <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                            <div className="flex items-center justify-between">
-                                <div>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex-1">
                                     <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Ventas</p>
-                                    <p className="mt-2 text-3xl font-bold text-gray-900 dark:text-white">{formatCurrency(stats?.financialSummary.totalSales || 0)}</p>
+                                    <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">{formatCurrency(stats?.financialSummary.totalSales || 0)}</p>
                                 </div>
-                                <div className="rounded-full bg-green-100 p-3 dark:bg-green-900/30">
-                                    <HiCurrencyDollar className="h-6 w-6 text-green-600 dark:text-green-400" />
+                                <div className="flex-shrink-0 self-start rounded-full bg-green-100 p-3 dark:bg-green-900/30 sm:self-center">
+                                    <HiCurrencyDollar className="h-5 w-5 text-green-600 dark:text-green-400 sm:h-6 sm:w-6" />
                                 </div>
                             </div>
                         </div>
 
                         <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                            <div className="flex items-center justify-between">
-                                <div>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex-1">
                                     <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Total Compras</p>
-                                    <p className="mt-2 text-3xl font-bold text-gray-900 dark:text-white">{formatCurrency(stats?.financialSummary.totalPurchases || 0)}</p>
+                                    <p className="mt-2 text-2xl font-bold text-gray-900 dark:text-white sm:text-3xl">{formatCurrency(stats?.financialSummary.totalPurchases || 0)}</p>
                                 </div>
-                                <div className="rounded-full bg-orange-100 p-3 dark:bg-orange-900/30">
-                                    <HiChartBar className="h-6 w-6 text-orange-600 dark:text-orange-400" />
+                                <div className="flex-shrink-0 self-start rounded-full bg-orange-100 p-3 dark:bg-orange-900/30 sm:self-center">
+                                    <HiChartBar className="h-5 w-5 text-orange-600 dark:text-orange-400 sm:h-6 sm:w-6" />
                                 </div>
                             </div>
                         </div>
 
                         <div className="rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                            <div className="flex items-center justify-between">
-                                <div>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="flex-1">
                                     <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Ganancia Total</p>
-                                    <p className={`mt-2 text-3xl font-bold ${(stats?.financialSummary.totalProfit || 0) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                                    <p className={`mt-2 text-2xl font-bold sm:text-3xl ${(stats?.financialSummary.totalProfit || 0) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                                         {formatCurrency(stats?.financialSummary.totalProfit || 0)}
                                     </p>
                                 </div>
-                                <div className={`rounded-full p-3 ${(stats?.financialSummary.totalProfit || 0) >= 0 ? 'bg-green-100 dark:bg-green-900/30' : 'bg-red-100 dark:bg-red-900/30'}`}>
-                                    {(stats?.financialSummary.totalProfit || 0) >= 0 ? <HiTrendingUp className="h-6 w-6 text-green-600 dark:text-green-400" /> : <HiTrendingDown className="h-6 w-6 text-red-600 dark:text-red-400" />}
+                                <div className={`flex-shrink-0 self-start rounded-full p-3 sm:self-center ${(stats?.financialSummary.totalProfit || 0) >= 0 ? 'bg-green-100 dark:bg-green-900/30' : 'bg-red-100 dark:bg-red-900/30'}`}>
+                                    {(stats?.financialSummary.totalProfit || 0) >= 0 ? <HiTrendingUp className="h-5 w-5 text-green-600 dark:text-green-400 sm:h-6 sm:w-6" /> : <HiTrendingDown className="h-5 w-5 text-red-600 dark:text-red-400 sm:h-6 sm:w-6" />}
                                 </div>
                             </div>
                         </div>

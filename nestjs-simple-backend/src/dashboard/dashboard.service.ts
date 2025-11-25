@@ -6,19 +6,45 @@ export class DashboardService {
     constructor(private prisma: PrismaService) { }
 
     async getStats() {
-        // Get workings count by state
+        // Calculate date 30 days ago
+        const thirtyDaysAgo = new Date();
+        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+        // Get workings count by state (last 30 days)
         const workingsByState = await this.prisma.working.groupBy({
             by: ['state'],
+            where: {
+                service: {
+                    receptionDate: {
+                        gte: thirtyDaysAgo,
+                    },
+                },
+            },
             _count: {
                 id: true,
             },
         });
 
-        // Get total workings
-        const totalWorkings = await this.prisma.working.count();
+        // Get total workings (last 30 days)
+        const totalWorkings = await this.prisma.working.count({
+            where: {
+                service: {
+                    receptionDate: {
+                        gte: thirtyDaysAgo,
+                    },
+                },
+            },
+        });
 
-        // Get financial summary
+        // Get financial summary (last 30 days)
         const financialSummary = await this.prisma.working.aggregate({
+            where: {
+                service: {
+                    receptionDate: {
+                        gte: thirtyDaysAgo,
+                    },
+                },
+            },
             _sum: {
                 purchaseTotal: true,
                 saleTotal: true,
@@ -26,8 +52,15 @@ export class DashboardService {
             },
         });
 
-        // Get recent workings (last 5)
+        // Get recent workings (last 5 from last 30 days)
         const recentWorkings = await this.prisma.working.findMany({
+            where: {
+                service: {
+                    receptionDate: {
+                        gte: thirtyDaysAgo,
+                    },
+                },
+            },
             take: 5,
             orderBy: {
                 id: 'desc',
@@ -38,19 +71,38 @@ export class DashboardService {
             },
         });
 
-        // Get top clients by number of workings
+        // Get top clients by number of workings (last 30 days)
         const topClients = await this.prisma.client.findMany({
             take: 5,
             include: {
                 _count: {
                     select: {
-                        workings: true,
+                        workings: {
+                            where: {
+                                service: {
+                                    receptionDate: {
+                                        gte: thirtyDaysAgo,
+                                    },
+                                },
+                            },
+                        },
                     },
                 },
             },
             orderBy: {
                 workings: {
                     _count: 'desc',
+                },
+            },
+            where: {
+                workings: {
+                    some: {
+                        service: {
+                            receptionDate: {
+                                gte: thirtyDaysAgo,
+                            },
+                        },
+                    },
                 },
             },
         });

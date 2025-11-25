@@ -2,20 +2,11 @@ export interface Working {
     id: string;
     workingNumber?: string;
     ship?: string;
-    turn?: string;
     clientId?: string;
     consigneeId?: string;
     destiny?: string;
     serviceId?: string;
-    containerTypeId?: string;
     blBooking?: string;
-    quantity?: number;
-    chargeId?: string;
-    weight?: number;
-    brandContainer?: string;
-    receptionDate?: string;
-    operationDate?: string;
-    storage?: string;
     state?: string;
     purchaseTotal?: number;
     saleTotal?: number;
@@ -25,8 +16,6 @@ export interface Working {
     client?: any;
     consignee?: any;
     service?: any;
-    containerType?: any;
-    charge?: any;
     invoice?: any;
     createUser?: any;
     workingAdditionalData?: {

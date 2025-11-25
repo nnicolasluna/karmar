@@ -7,7 +7,6 @@ import { RolesModule } from './roles/roles.module';
 import { ClientsModule } from './clients/clients.module';
 import { WorkingsModule } from './workings/workings.module';
 import { ProvidersModule } from './providers/providers.module';
-import { CatalogsModule } from './catalogs/catalogs.module';
 import { ServicesModule } from './services/services.module';
 import { ConsigneesModule } from './consignees/consignees.module';
 import { DashboardModule } from './dashboard/dashboard.module';
@@ -25,7 +24,6 @@ import { ChargesModule } from './charges/charges.module';
         ClientsModule,
         WorkingsModule,
         ProvidersModule,
-        CatalogsModule,
         ServicesModule,
         ConsigneesModule,
         DashboardModule,

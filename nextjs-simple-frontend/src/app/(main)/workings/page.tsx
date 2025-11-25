@@ -150,19 +150,19 @@ export default function WorkingsPage() {
             const data = workings.map(w => ({
                 'Número Working': w.workingNumber || '',
                 'Nave': w.ship || '',
-                'Turno': w.turn || '',
+                'Turno': w.service?.turn || '',
                 'Cliente': w.client?.name || '',
                 'Consignatario': w.consignee?.name || '',
                 'Servicio': w.service?.name || '',
-                'Tipo Contenedor': w.containerType?.name || '',
-                'Carga': w.charge?.name || '',
+                'Tipo Contenedor': w.service?.containerType?.name || '',
+                'Carga': w.service?.charge?.name || '',
                 'BL/Booking': w.blBooking || '',
-                'Cantidad': w.quantity || 0,
-                'Peso': w.weight || 0,
-                'Marca Contenedor': w.brandContainer || '',
-                'Fecha Recepción': w.receptionDate ? formatDate(w.receptionDate) : '',
-                'Fecha Operación': w.operationDate ? formatDate(w.operationDate) : '',
-                'Almacenamiento': w.storage || '',
+                'Cantidad': w.service?.quantity || 0,
+                'Peso': w.service?.weight || 0,
+                'Marca Contenedor': w.service?.brandContainer || '',
+                'Fecha Recepción': w.service?.receptionDate ? formatDate(w.service.receptionDate) : '',
+                'Fecha Operación': w.service?.operationDate ? formatDate(w.service.operationDate) : '',
+                'Almacenamiento': w.service?.storage || '',
                 'Estado': w.state || '',
                 'Factura': w.invoice?.number || w.invoiceId || '',
                 'Creado Por': w.createUser ? `${w.createUser.name} ${w.createUser.lastName || ''}` : '',
@@ -249,7 +249,7 @@ export default function WorkingsPage() {
                 w.consignee?.name || 'N/A',
                 w.service?.name || 'N/A',
                 w.blBooking || 'N/A',
-                w.receptionDate ? formatDate(w.receptionDate) : 'N/A',
+                w.service?.receptionDate ? formatDate(w.service.receptionDate) : 'N/A',
                 w.state || 'N/A',
                 formatCurrency(w.profitLoss || 0)
             ]);
@@ -431,33 +431,19 @@ export default function WorkingsPage() {
                                 <th className="hidden px-3 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 sm:table-cell">
                                     Nave
                                 </th>
-                                <th className="hidden px-3 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 lg:table-cell">
-                                    Servicio
-                                </th>
-                                <th className="hidden px-3 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 xl:table-cell">
-                                    Contenedor
-                                </th>
-                                <th className="hidden px-3 py-3 text-center text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 xl:table-cell">
-                                    Cant.
-                                </th>
-                                <th className="hidden px-3 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 xl:table-cell">
-                                    Carga
-                                </th>
-                                <th className="hidden px-3 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 lg:table-cell">
-                                    F. Recepción
-                                </th>
+
                                 <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300">
                                     Estado
                                 </th>
                                 {permissions.canViewFinancialData(user) && (
                                     <>
-                                        <th className="hidden px-3 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 2xl:table-cell">
+                                        <th className="hidden px-3 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 lg:table-cell">
                                             Compras
                                         </th>
-                                        <th className="hidden px-3 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 2xl:table-cell">
+                                        <th className="hidden px-3 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 lg:table-cell">
                                             Ventas
                                         </th>
-                                        <th className="hidden px-3 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 lg:table-cell">
+                                        <th className="hidden px-3 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 md:table-cell">
                                             Utilidad
                                         </th>
                                     </>
@@ -482,21 +468,7 @@ export default function WorkingsPage() {
                                     <td className="hidden px-3 py-2 text-xs text-gray-600 dark:text-gray-400 sm:table-cell">
                                         {working.ship || '-'}
                                     </td>
-                                    <td className="hidden px-3 py-3 text-sm text-gray-600 dark:text-gray-400 lg:table-cell">
-                                        {working.service?.name || '-'}
-                                    </td>
-                                    <td className="hidden px-3 py-3 text-sm text-gray-600 dark:text-gray-400 xl:table-cell">
-                                        {working.containerType?.name || '-'}
-                                    </td>
-                                    <td className="hidden px-3 py-2 text-center text-xs text-gray-600 dark:text-gray-400 xl:table-cell">
-                                        {working.quantity || '-'}
-                                    </td>
-                                    <td className="hidden px-3 py-3 text-sm text-gray-600 dark:text-gray-400 xl:table-cell">
-                                        {working.charge?.name || '-'}
-                                    </td>
-                                    <td className="hidden px-3 py-3 text-sm text-gray-600 dark:text-gray-400 lg:table-cell">
-                                        {working.receptionDate ? formatDate(working.receptionDate) : '-'}
-                                    </td>
+
                                     <td className="px-3 py-2 text-xs">
                                         <select
                                             value={working.state || 'CREADO'}
@@ -516,13 +488,13 @@ export default function WorkingsPage() {
                                     </td>
                                     {permissions.canViewFinancialData(user) && (
                                         <>
-                                            <td className="hidden px-3 py-3 text-right text-sm text-gray-900 dark:text-white 2xl:table-cell">
+                                            <td className="hidden px-3 py-3 text-right text-sm text-gray-900 dark:text-white lg:table-cell">
                                                 {formatCurrency(Number(working.purchaseTotal || 0))}
                                             </td>
-                                            <td className="hidden px-3 py-3 text-right text-sm text-gray-900 dark:text-white 2xl:table-cell">
+                                            <td className="hidden px-3 py-3 text-right text-sm text-gray-900 dark:text-white lg:table-cell">
                                                 {formatCurrency(Number(working.saleTotal || 0))}
                                             </td>
-                                            <td className={`hidden px-3 py-2 text-right text-xs font-semibold lg:table-cell ${Number(working.profitLoss || 0) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                                            <td className={`hidden px-3 py-2 text-right text-xs font-semibold md:table-cell ${Number(working.profitLoss || 0) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
                                                 {formatCurrency(Number(working.profitLoss || 0))}
                                             </td>
                                         </>
@@ -546,13 +518,6 @@ export default function WorkingsPage() {
                                                             title="Compras"
                                                         >
                                                             <HiShoppingCart className="h-4 w-4" />
-                                                        </button>
-                                                        <button
-                                                            onClick={() => handleOpenSales(working)}
-                                                            className="rounded p-0.5 text-green-600 transition-colors hover:bg-green-50 dark:hover:bg-green-900/20"
-                                                            title="Ventas"
-                                                        >
-                                                            <HiCurrencyDollar className="h-4 w-4" />
                                                         </button>
                                                     </>
                                                 )}

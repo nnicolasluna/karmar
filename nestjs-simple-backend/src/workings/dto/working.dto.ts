@@ -45,11 +45,6 @@ export class CreateWorkingDto {
 
     @ApiProperty({ required: false })
     @IsOptional()
-    @IsString()
-    turn?: string;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
     @IsInt()
     clientId?: number;
 
@@ -101,11 +96,6 @@ export class UpdateWorkingDto {
     @IsOptional()
     @IsString()
     ship?: string;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    turn?: string;
 
     @ApiProperty({ required: false })
     @IsOptional()

@@ -108,7 +108,7 @@ export default function WorkingDetailPage() {
                         </div>
                         <div>
                             <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Turno</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.turn || '-'}</p>
+                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.turn || '-'}</p>
                         </div>
                         <div>
                             <label className="text-sm font-medium text-gray-500 dark:text-gray-400">BL/Booking</label>
@@ -132,34 +132,34 @@ export default function WorkingDetailPage() {
                         </div>
                         <div>
                             <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Tipo de Contenedor</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.containerType?.name || '-'}</p>
+                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.containerType?.name || '-'}</p>
                         </div>
                         <div>
                             <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Cantidad</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.quantity || '-'}</p>
+                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.quantity || '-'}</p>
                         </div>
                         <div>
                             <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Peso</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.weight ? `${working.weight} kg` : '-'}</p>
+                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.weight ? `${working.service.weight} kg` : '-'}</p>
                         </div>
                         <div>
                             <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Cargo</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.charge?.name || '-'}</p>
+                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.charge?.name || '-'}</p>
                         </div>
                         <div>
                             <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Almacenamiento</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.storage || '-'}</p>
+                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.storage || '-'}</p>
                         </div>
                         <div>
                             <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Fecha de Recepción</label>
                             <p className="mt-1 text-sm text-gray-900 dark:text-white">
-                                {working.receptionDate ? formatDate(working.receptionDate) : '-'}
+                                {working.service?.receptionDate ? formatDate(working.service.receptionDate) : '-'}
                             </p>
                         </div>
                         <div>
                             <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Fecha de Operación</label>
                             <p className="mt-1 text-sm text-gray-900 dark:text-white">
-                                {working.operationDate ? formatDate(working.operationDate) : '-'}
+                                {working.service?.operationDate ? formatDate(working.service.operationDate) : '-'}
                             </p>
                         </div>
                     </div>
