@@ -1,3 +1,36 @@
+export interface WorkingService {
+    id: string;
+    serviceId?: string; // Catalog Service ID
+    // Operational fields
+    cost?: number;
+    weight?: number;
+    turn?: string;
+    quantity?: number;
+    brandContainer?: string;
+    receptionDate?: string;
+    operationDate?: string;
+    storage?: string;
+    containerTypeId?: string;
+    chargeId?: string;
+    notes?: string;
+    
+    // Catalog fields (flattened from backend)
+    name: string;
+    description?: string;
+
+    // Relations
+    containerType?: {
+        id: string;
+        name: string;
+        description?: string;
+    };
+    charge?: {
+        id: string;
+        name: string;
+        description?: string;
+    };
+}
+
 export interface Working {
     id: string;
     workingNumber?: string;
@@ -5,7 +38,7 @@ export interface Working {
     clientId?: string;
     consigneeId?: string;
     destiny?: string;
-    serviceId?: string;
+    workingServiceId?: string; // Updated from serviceId
     blBooking?: string;
     state?: string;
     purchaseTotal?: number;
@@ -15,7 +48,7 @@ export interface Working {
     createUserId?: string;
     client?: any;
     consignee?: any;
-    service?: any;
+    service?: WorkingService; // Use the new interface
     invoice?: any;
     createUser?: any;
     workingAdditionalData?: {
@@ -46,7 +79,7 @@ export interface WorkingPurchase {
 export interface WorkingSale {
     id: string;
     workingId: string;
-    serviceId?: string;
+    serviceId?: string; // This links to Catalog Service
     type?: string;
     category?: string;
     netValue: number;
@@ -56,29 +89,36 @@ export interface WorkingSale {
     notes?: string;
     saleOrderDate?: string;
     clientId?: string;
-    service?: any;
+    service?: { id: string; name: string; description?: string }; // Catalog Service
     client?: any;
 }
 
 export interface CreateWorkingData {
     workingNumber?: string;
     ship?: string;
-    turn?: string;
     clientId?: number;
     consigneeId?: number;
     destiny?: string;
-    serviceId?: number;
-    containerTypeId?: number;
     blBooking?: string;
-    quantity?: number;
-    chargeId?: number;
-    weight?: number;
-    brandContainer?: string;
-    receptionDate?: string;
-    operationDate?: string;
-    storage?: string;
     state?: string;
     invoiceId?: number;
+    
+    // Nested WorkingService data
+    workingService?: {
+        serviceId?: number; // Catalog Service ID (optional for updates)
+        cost?: number;
+        weight?: number;
+        turn?: string;
+        quantity?: number;
+        brandContainer?: string;
+        receptionDate?: string;
+        operationDate?: string;
+        storage?: string;
+        containerTypeId?: number;
+        chargeId?: number;
+        notes?: string;
+    };
+
     additionalData?: {
         epiTranslateDate?: string;
         emptyReturn?: string;

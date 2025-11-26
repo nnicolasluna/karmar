@@ -90,7 +90,6 @@ export default function WorkingSaleForm({
             setIsSubmitting(true);
 
             const payload = {
-                workingId: Number(workingId),
                 serviceId: Number(data.serviceId),
                 type: data.type,
                 category: data.category,
@@ -104,10 +103,16 @@ export default function WorkingSaleForm({
             };
 
             if (initialData) {
+                // Update - don't send workingId
                 await apiClient.patch(`/workings/sales/${initialData.id}`, payload);
                 toast.success('Venta actualizada exitosamente');
             } else {
-                await apiClient.post('/workings/sales', payload);
+                // Create - include workingId
+                const createPayload = {
+                    ...payload,
+                    workingId: Number(workingId),
+                };
+                await apiClient.post('/workings/sales', createPayload);
                 toast.success('Venta creada exitosamente');
             }
 

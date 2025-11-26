@@ -4,21 +4,21 @@ import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 import { HiPlus, HiPencil, HiTrash, HiSearch } from 'react-icons/hi';
 import { Modal } from '@/components/ui/Modal';
-import { chargesService as catalogsService, type Charge } from '@/services/charges.service';
+import { servicesService } from '@/services/services.service';
+import type { Service } from '@/types/service';
 
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 export default function ServicesPage() {
-    const [items, setItems] = useState<Charge[]>([]);
+    const [items, setItems] = useState<Service[]>([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
-    const [editingItem, setEditingItem] = useState<Charge | null>(null);
+    const [editingItem, setEditingItem] = useState<Service | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
     const [formData, setFormData] = useState({
         name: '',
         description: '',
-        notes: '',
     });
 
     useEffect(() => {
@@ -27,7 +27,7 @@ export default function ServicesPage() {
 
     const loadItems = async () => {
         try {
-            const data = await catalogsService.findAll();
+            const data = await servicesService.getAll();
             setItems(data);
         } catch (error) {
             console.error('Error:', error);
@@ -42,10 +42,10 @@ export default function ServicesPage() {
 
         try {
             if (editingItem) {
-                await catalogsService.update(editingItem.id, formData);
+                await servicesService.update(editingItem.id, formData);
                 toast.success('Servicio actualizado');
             } else {
-                await catalogsService.create(formData);
+                await servicesService.create(formData);
                 toast.success('Servicio creado');
             }
             loadItems();
@@ -64,7 +64,7 @@ export default function ServicesPage() {
     const confirmDelete = async () => {
         if (!deleteConfirm.id) return;
         try {
-            await catalogsService.remove(deleteConfirm.id);
+            await servicesService.delete(deleteConfirm.id);
             loadItems();
             toast.success('Servicio eliminado');
             setDeleteConfirm({ isOpen: false, id: null });
@@ -74,17 +74,16 @@ export default function ServicesPage() {
         }
     };
 
-    const openModal = (item?: Charge) => {
+    const openModal = (item?: Service) => {
         if (item) {
             setEditingItem(item);
             setFormData({
                 name: item.name,
                 description: item.description || '',
-                notes: item.notes || '',
             });
         } else {
             setEditingItem(null);
-            setFormData({ name: '', description: '', notes: '' });
+            setFormData({ name: '', description: '' });
         }
         setModalOpen(true);
     };

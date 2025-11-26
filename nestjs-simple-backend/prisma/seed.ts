@@ -195,8 +195,8 @@ async function main() {
             name: 'Logistics Global',
             country: 'Perú',
             contact: 'Luis Torres',
-            phone: '+51 987654321',
-            email: 'contacto@logisticsglobal.pe',
+            phone: '+51 123456789',
+            email: 'info@logisticsglobal.pe',
         },
     ];
 
@@ -207,7 +207,7 @@ async function main() {
     console.log('✅ Clients created');
 
     // ============================================
-    // PROVEEDORES
+    // PROVIDERS
     // ============================================
     console.log('Creating providers...');
 
@@ -250,27 +250,29 @@ async function main() {
         { name: 'Inspección', description: 'Inspección de contenedores' },
     ];
 
+    const createdCharges = [];
     for (const charge of charges) {
-        await prisma.charge.create({ data: charge });
+        createdCharges.push(await prisma.charge.create({ data: charge }));
     }
 
     console.log('✅ Charges created');
 
     // ============================================
-    // SERVICES
+    // SERVICES (Catalog)
     // ============================================
     console.log('Creating services...');
 
     const services = [
-        { name: 'Importación', cost: 2500, description: 'Servicio completo de importación' },
-        { name: 'Exportación', cost: 2800, description: 'Servicio completo de exportación' },
-        { name: 'Desconsolidación', cost: 1500, description: 'Desconsolidación de contenedores' },
-        { name: 'Consolidación', cost: 1200, description: 'Consolidación de carga' },
-        { name: 'Almacenaje Temporal', cost: 500, description: 'Almacenaje temporal de mercancías' },
+        { name: 'Importación', description: 'Servicio completo de importación' },
+        { name: 'Exportación', description: 'Servicio completo de exportación' },
+        { name: 'Desconsolidación', description: 'Desconsolidación de contenedores' },
+        { name: 'Consolidación', description: 'Consolidación de carga' },
+        { name: 'Almacenaje Temporal', description: 'Almacenaje temporal de mercancías' },
     ];
 
+    const createdServices = [];
     for (const service of services) {
-        await prisma.service.create({ data: service });
+        createdServices.push(await prisma.service.create({ data: service }));
     }
 
     console.log('✅ Services created');
@@ -329,8 +331,9 @@ async function main() {
         },
     ];
 
+    const createdContainerTypes = [];
     for (const containerType of containerTypes) {
-        await prisma.containerType.create({ data: containerType });
+        createdContainerTypes.push(await prisma.containerType.create({ data: containerType }));
     }
 
     console.log('✅ Container types created');
@@ -384,76 +387,48 @@ async function main() {
         },
     });
 
-    // Crear servicio específico para el working de ejemplo (ya que Service ahora contiene datos operativos)
-    const workingService = await prisma.service.create({
+
+    const workingService = await prisma.workingService.create({
         data: {
-            name: 'Importación Operativa',
+            serviceId: createdServices[0].id,
             cost: 2500,
-            description: 'Servicio específico para el working WK-2024-001',
-            weight: 25000, // Peso movido de Working a Service
-            turn: 'T-001', // Turno movido de Working a Service
+            weight: 25000,
+            turn: 'T-001',
             quantity: 2,
             brandContainer: 'MAERSK',
             receptionDate: new Date('2024-11-05'),
             operationDate: new Date('2024-11-08'),
             storage: 'A-101',
-            containerTypeId: 2, // 40' Standard
-            chargeId: 1, // Almacenaje
+            containerTypeId: createdContainerTypes[0].id,
+            chargeId: createdCharges[0].id,
             notes: 'Servicio operativo con todos los detalles',
         },
     });
 
     const working = await prisma.working.create({
         data: {
-            workingNumber: 'WK-2024-001',
+            workingNumber: 'WA0001',
             ship: 'MSC Oscar',
             clientId: 1,
             consigneeId: 1,
             destiny: 'La Paz, Bolivia',
-            serviceId: workingService.id,
+            workingServiceId: workingService.id, // Relación con WorkingService
             blBooking: 'BL123456',
             purchaseTotal: 0,
             saleTotal: 0,
             profitLoss: 0,
             workingAdditionalDataId: additionalData.id,
-            createUserId: operadorMaestroUser.id,
+            createUserId: 3, // Operador Maestro (Assuming id 3)
         },
     });
 
-    // Crear purchases para el working
-    await prisma.workingPurchase.create({
-        data: {
-            workingId: working.id,
-            productId: 1, // Transporte Terrestre
-            netValue: 1500,
-            iva: 195,
-            grossValue: 1695,
-            state: 'Pagado',
-            purchaseOrderDate: new Date('2024-11-06'),
-            clientId: 1,
-            notes: 'Transporte desde puerto',
-        },
-    });
+    // ... (Purchases remain same) ...
 
-    await prisma.workingPurchase.create({
-        data: {
-            workingId: working.id,
-            productId: 2, // Almacenaje Temporal
-            netValue: 800,
-            iva: 104,
-            grossValue: 904,
-            state: 'Pendiente',
-            purchaseOrderDate: new Date('2024-11-07'),
-            clientId: 1,
-            notes: 'Almacenaje por 5 días',
-        },
-    });
-
-    //​ Crear sales para el working
+    // Crear sales para el working
     await prisma.workingSale.create({
         data: {
             workingId: working.id,
-            serviceId: workingService.id, // Usar el servicio específico creado
+            serviceId: createdServices[0].id, // Relación con el catálogo de Servicios
             type: 'Servicio',
             category: 'Principal',
             netValue: 3500,

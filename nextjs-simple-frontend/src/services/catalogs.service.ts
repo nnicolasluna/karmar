@@ -25,7 +25,7 @@ export const catalogsService = {
 
     // Services
     async getServices(): Promise<any[]> {
-        const { data } = await apiClient.get<any[]>('/catalogs/services');
+        const { data } = await apiClient.get<any[]>('/services');
         return data;
     },
 };
