@@ -32,6 +32,67 @@ class WorkingAdditionalDataDto {
     demurrage?: string;
 }
 
+class WorkingServiceDto {
+    @ApiProperty()
+    @IsInt()
+    serviceId: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsNumber()
+    cost?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsNumber()
+    weight?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    turn?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsInt()
+    quantity?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    brandContainer?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsDateString()
+    receptionDate?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsDateString()
+    operationDate?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    storage?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsInt()
+    containerTypeId?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsInt()
+    chargeId?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    notes?: string;
+}
+
 export class CreateWorkingDto {
     @ApiProperty({ required: false })
     @IsOptional()
@@ -60,11 +121,6 @@ export class CreateWorkingDto {
 
     @ApiProperty({ required: false })
     @IsOptional()
-    @IsInt()
-    serviceId?: number;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
     @IsString()
     blBooking?: string;
 
@@ -84,6 +140,13 @@ export class CreateWorkingDto {
     @ValidateNested()
     @Type(() => WorkingAdditionalDataDto)
     additionalData?: WorkingAdditionalDataDto;
+
+    @ApiProperty({ required: false, type: WorkingServiceDto })
+    @IsOptional()
+    @IsObject()
+    @ValidateNested()
+    @Type(() => WorkingServiceDto)
+    workingService?: WorkingServiceDto;
 }
 
 export class UpdateWorkingDto {
@@ -114,11 +177,6 @@ export class UpdateWorkingDto {
 
     @ApiProperty({ required: false })
     @IsOptional()
-    @IsInt()
-    serviceId?: number;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
     @IsString()
     blBooking?: string;
 
@@ -131,6 +189,13 @@ export class UpdateWorkingDto {
     @IsOptional()
     @IsInt()
     invoiceId?: number;
+
+    @ApiProperty({ required: false, type: WorkingServiceDto })
+    @IsOptional()
+    @IsObject()
+    @ValidateNested()
+    @Type(() => WorkingServiceDto)
+    workingService?: WorkingServiceDto;
 }
 
 export class CreateWorkingPurchaseDto {

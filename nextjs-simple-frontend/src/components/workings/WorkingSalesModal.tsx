@@ -110,74 +110,63 @@ export default function WorkingSalesModal({
                                     <table className="w-full text-left text-sm">
                                         <thead className="bg-gray-50 text-xs uppercase text-gray-700 dark:bg-gray-700 dark:text-gray-300">
                                             <tr>
-                                                <th className="px-4 py-3">Servicio</th>
-                                                <th className="px-4 py-3">Tipo</th>
-                                                <th className="px-4 py-3">Categoría</th>
-                                                <th className="px-4 py-3">Fecha</th>
-                                                <th className="px-4 py-3 text-right">Valor Neto</th>
-                                                <th className="px-4 py-3 text-right">IVA</th>
-                                                <th className="px-4 py-3 text-right">Valor Bruto</th>
-                                                <th className="px-4 py-3">Estado</th>
-                                                <th className="px-4 py-3 text-center">Acciones</th>
+                                                <th className="px-3 py-2">Servicio</th>
+                                                <th className="px-3 py-2">Tipo</th>
+                                                <th className="px-3 py-2">Categoría</th>
+                                                <th className="px-3 py-2 text-right">Valor Neto</th>
+                                                <th className="px-3 py-2 text-right">IVA</th>
+                                                <th className="px-3 py-2 text-right">Valor Bruto</th>
+                                                <th className="px-3 py-2">Estado</th>
+                                                <th className="px-3 py-2 text-center">Acciones</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                                            {sales.map((sale) => (
-                                                <tr
-                                                    key={sale.id}
-                                                    className="bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700"
-                                                >
-                                                    <td className="px-4 py-3 font-medium text-gray-900 dark:text-white">
-                                                        {sale.service?.name || 'N/A'}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
-                                                        {sale.type || 'N/A'}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
-                                                        {sale.category || 'N/A'}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
-                                                        {sale.saleOrderDate
-                                                            ? formatDate(sale.saleOrderDate)
-                                                            : 'N/A'}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-right font-medium text-gray-900 dark:text-white">
-                                                        {formatCurrency(sale.netValue)}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-right text-gray-600 dark:text-gray-400">
-                                                        {formatCurrency(sale.iva)}
-                                                    </td>
-                                                    <td className="px-4 py-3 text-right font-semibold text-gray-900 dark:text-white">
-                                                        {formatCurrency(sale.grossValue)}
-                                                    </td>
-                                                    <td className="px-4 py-3">
-                                                        <span className="rounded-full bg-green-100 px-2 py-1 text-xs font-medium text-green-800 dark:bg-green-900 dark:text-green-300">
-                                                            {sale.state || 'N/A'}
-                                                        </span>
-                                                    </td>
-                                                    <td className="px-4 py-3">
-                                                        <div className="flex items-center justify-center gap-2">
-                                                            <button
-                                                                onClick={() => {
-                                                                    setEditingSale(sale);
-                                                                    setShowForm(true);
-                                                                }}
-                                                                className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                                                                title="Editar"
-                                                            >
-                                                                <HiPencil className="h-4 w-4" />
-                                                            </button>
-                                                            <button
-                                                                onClick={() => handleDelete(sale.id)}
-                                                                className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
-                                                                title="Eliminar"
-                                                            >
-                                                                <HiTrash className="h-4 w-4" />
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))}
+                                            {sales.map((sale) => {
+                                                return (
+                                                    <tr
+                                                        key={sale.id}
+                                                        className="bg-white hover:bg-gray-50 dark:bg-gray-800 dark:hover:bg-gray-700">
+                                                        <td className="px-3 py-2 text-xs font-medium text-gray-900 dark:text-white">
+                                                            {sale.service?.name || 'N/A'}
+                                                        </td>
+                                                        <td className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
+                                                            {sale.type || '-'}
+                                                        </td>
+                                                        <td className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
+                                                            {sale.category || '-'}
+                                                        </td>
+                                                        <td className="px-3 py-2 text-right text-xs text-gray-600 dark:text-gray-400">
+                                                            {formatCurrency(sale.netValue)}
+                                                        </td>
+                                                        <td className="px-3 py-2 text-right text-xs text-gray-600 dark:text-gray-400">
+                                                            {formatCurrency(sale.iva)}
+                                                        </td>
+                                                        <td className="px-3 py-2 text-right text-xs font-semibold text-gray-900 dark:text-white">
+                                                            {formatCurrency(sale.grossValue)}
+                                                        </td>
+                                                        <td className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
+                                                            {sale.state || '-'}
+                                                        </td>
+                                                        <td className="px-3 py-2">
+                                                            <div className="flex items-center justify-center gap-1">
+                                                                <button
+                                                                    onClick={() => {
+                                                                        setEditingSale(sale);
+                                                                        setShowForm(true);
+                                                                    }}
+                                                                    className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                                                                    <HiPencil className="h-4 w-4" />
+                                                                </button>
+                                                                <button
+                                                                    onClick={() => handleDelete(sale.id)}
+                                                                    className="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">
+                                                                    <HiTrash className="h-4 w-4" />
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
                                         </tbody>
                                     </table>
                                 </div>

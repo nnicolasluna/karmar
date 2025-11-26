@@ -90,21 +90,35 @@ model Provider {
 }
 
 model Charge {
-  id          BigInt    @id @default(autoincrement())
-  name        String
-  description String?
-  notes       String?
-  services    Service[]
+  id              BigInt           @id @default(autoincrement())
+  name            String
+  description     String?
+  notes           String?
+  services        Service[]
+  workingServices WorkingService[]
 
   @@map("charge")
   @@schema("public")
 }
 
 model Service {
+  id          BigInt  @id @default(autoincrement())
+  name        String
+  description String?
+
+  workingServices WorkingService[]
+  workingSales    WorkingSale[]
+  charge          Charge?          @relation(fields: [chargeId], references: [id])
+  chargeId        BigInt?
+
+  @@map("service")
+  @@schema("public")
+}
+
+model WorkingService {
   id              BigInt    @id @default(autoincrement())
-  name            String
+  serviceId       BigInt    @map("service_id")
   cost            Decimal?  @db.Decimal
-  description     String?
   weight          Decimal?  @db.Decimal
   turn            String?
   quantity        Int?
@@ -114,14 +128,14 @@ model Service {
   storage         String?
   containerTypeId BigInt?   @map("container_type_id")
   chargeId        BigInt?   @map("charge_id")
+  notes           String?
 
+  service       Service        @relation(fields: [serviceId], references: [id])
   containerType ContainerType? @relation(fields: [containerTypeId], references: [id])
   charge        Charge?        @relation(fields: [chargeId], references: [id])
-  notes         String?
   workings      Working[]
-  workingSales  WorkingSale[]
 
-  @@map("service")
+  @@map("working_service")
   @@schema("public")
 }
 
@@ -140,13 +154,13 @@ model Consignee {
 }
 
 model ContainerType {
-  id          BigInt    @id @default(autoincrement())
-  name        String
-  description String?
-  material    String?
-  dimensions  String?
-  notes       String?
-  services    Service[]
+  id              BigInt           @id @default(autoincrement())
+  name            String
+  description     String?
+  material        String?
+  dimensions      String?
+  notes           String?
+  workingServices WorkingService[]
 
   @@map("container_type")
   @@schema("public")
@@ -204,7 +218,7 @@ model Working {
   clientId                BigInt?       @map("client_id")
   consigneeId             BigInt?       @map("consignee_id")
   destiny                 String?
-  serviceId               BigInt?       @map("service_id")
+  workingServiceId        BigInt?       @map("working_service_id")
   blBooking               String?       @map("bl_booking")
   state                   WorkingState?
   purchaseTotal           Decimal?      @map("purchase_total") @db.Decimal
@@ -216,7 +230,7 @@ model Working {
 
   client                Client?                @relation(fields: [clientId], references: [id])
   consignee             Consignee?             @relation(fields: [consigneeId], references: [id])
-  service               Service?               @relation(fields: [serviceId], references: [id])
+  workingService        WorkingService?        @relation(fields: [workingServiceId], references: [id])
   invoice               Invoice?               @relation(fields: [invoiceId], references: [id])
   workingAdditionalData WorkingAdditionalData? @relation(fields: [workingAdditionalDataId], references: [id])
   createUser            UserAccount?           @relation(fields: [createUserId], references: [id])
