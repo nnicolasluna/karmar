@@ -106,6 +106,7 @@ async function main() {
         where: { email: 'admin@karmar.com' },
         update: {},
         create: {
+            username: 'admin',
             email: 'admin@karmar.com',
             password: adminPassword,
             name: 'Carlos',
@@ -125,6 +126,7 @@ async function main() {
         create: {
             email: 'contador@karmar.com',
             password: contadorPassword,
+            username: 'contador',
             name: 'Maria',
             lastName: 'Contador',
             position: 'Contador',
@@ -140,6 +142,7 @@ async function main() {
         where: { email: 'maestro@karmar.com' },
         update: {},
         create: {
+            username: 'maestro',
             email: 'maestro@karmar.com',
             password: operadorMaestroPassword,
             name: 'Juan',
@@ -157,6 +160,7 @@ async function main() {
         where: { email: 'operador@karmar.com' },
         update: {},
         create: {
+            username: 'operador',
             email: 'operador@karmar.com',
             password: operadorPassword,
             name: 'Pedro',
@@ -401,40 +405,33 @@ async function main() {
             profitLoss: 0,
             workingAdditionalDataId: additionalData.id,
             createUserId: 3, // Operador Maestro (Assuming id 3)
+            workingSales: {
+                create: [
+                    {
+                        serviceId: createdServices[0].id,
+                        type: 'Service',
+                        category: 'General',
+                        state: 'CREADO',
+                        netValue: 250000,
+                        iva: 47500,
+                        grossValue: 297500,
+                        notes: 'Venta inicial del servicio',
+                        saleOrderDate: new Date('2024-01-15'),
+                        containerTypeId: createdContainerTypes[0].id,
+                        chargeId: createdCharges[0].id,
+                        weight: 15000,
+                        quantity: 1,
+                        turn: 'Día',
+                        brandContainer: 'Maersk',
+                        receptionDate: new Date('2024-01-15'),
+                        operationDate: new Date('2024-01-16'),
+                        storage: 'Bodega A',
+                    },
+                ],
+            },
         },
     });
 
-    // ... (Purchases remain same) ...
-
-    // Crear sales para el working
-    await prisma.workingSale.create({
-        data: {
-            workingId: working.id,
-            serviceId: createdServices[0].id,
-            type: 'Service',
-            category: 'Initial',
-            netValue: 2500,
-            iva: 0,
-            grossValue: 2500,
-            state: 'CREADO',
-            notes: 'Servicio operativo con todos los detalles',
-            saleOrderDate: new Date('2024-11-05'),
-            clientId: 1,
-            // Operational fields
-            weight: 25000,
-            turn: 'T-001',
-            quantity: 2,
-            brandContainer: 'MAERSK',
-            receptionDate: new Date('2024-11-05'),
-            operationDate: new Date('2024-11-08'),
-            storage: 'A-101',
-            containerTypeId: createdContainerTypes[0].id,
-            chargeId: createdCharges[0].id,
-        },
-    });
-
-
-    // Actualizar totales del working
     const totalPurchases = await prisma.workingPurchase.aggregate({
         where: { workingId: working.id },
         _sum: { grossValue: true },

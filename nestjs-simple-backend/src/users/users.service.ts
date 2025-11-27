@@ -34,14 +34,18 @@ export class UsersService {
         // Hash password
         const hashedPassword = await bcrypt.hash(password, 10);
 
+        // Generate username from email if not provided
+        const username = createUserDto.username || email.split('@')[0];
+
         // Create user
         const user = await this.prisma.userAccount.create({
             data: {
                 email,
+                username,
                 password: hashedPassword,
                 name,
                 lastName,
-                roleId: roleId ? BigInt(roleId) : undefined,
+                ...(roleId && { role: { connect: { id: BigInt(roleId) } } }),
             },
             select: {
                 id: true,

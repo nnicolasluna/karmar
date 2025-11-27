@@ -46,17 +46,14 @@ export default function ProductsPage() {
                             <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
                                 {product.description || 'Sin descripción'}
                             </p>
-                            <div className="mt-4 flex items-center justify-between">
+                            <div className="mt-4">
                                 <span className="text-2xl font-bold text-blue-600 dark:text-blue-400">
-                                    {formatCurrency(product.price)}
-                                </span>
-                                <span className="text-sm text-gray-500 dark:text-gray-400">
-                                    Stock: {product.stock}
+                                    {formatCurrency(Number(product.cost || 0))}
                                 </span>
                             </div>
-                            {product.active && (
-                                <span className="mt-2 inline-block rounded-full bg-green-100 px-2 py-1 text-xs font-semibold text-green-800 dark:bg-green-900 dark:text-green-200">
-                                    Activo
+                            {product.type && (
+                                <span className="mt-2 inline-block rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                                    {product.type}
                                 </span>
                             )}
                         </div>

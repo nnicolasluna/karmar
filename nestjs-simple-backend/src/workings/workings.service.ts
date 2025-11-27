@@ -406,7 +406,7 @@ export class WorkingsService {
             include: {
                 service: true,
             },
-            orderBy: { saleOrderDate: 'desc' },
+            orderBy: { id: 'desc' },
         });
 
         return sales.map((s) => this.formatSale(s));
@@ -419,9 +419,10 @@ export class WorkingsService {
         if (data.clientId) data.clientId = BigInt(data.clientId);
         if (data.containerTypeId) data.containerTypeId = BigInt(data.containerTypeId);
         if (data.chargeId) data.chargeId = BigInt(data.chargeId);
-        if (data.saleOrderDate) data.saleOrderDate = new Date(data.saleOrderDate);
+
         if (data.receptionDate) data.receptionDate = new Date(data.receptionDate);
         if (data.operationDate) data.operationDate = new Date(data.operationDate);
+        if (data.saleOrderDate) data.saleOrderDate = new Date(data.saleOrderDate);
 
         const sale = await this.prisma.workingSale.create({
             data,
@@ -447,9 +448,10 @@ export class WorkingsService {
         if (data.clientId) data.clientId = BigInt(data.clientId);
         if (data.containerTypeId) data.containerTypeId = BigInt(data.containerTypeId);
         if (data.chargeId) data.chargeId = BigInt(data.chargeId);
-        if (data.saleOrderDate) data.saleOrderDate = new Date(data.saleOrderDate);
+
         if (data.receptionDate) data.receptionDate = new Date(data.receptionDate);
         if (data.operationDate) data.operationDate = new Date(data.operationDate);
+        if (data.saleOrderDate) data.saleOrderDate = new Date(data.saleOrderDate);
 
         const sale = await this.prisma.workingSale.update({
             where: { id },

@@ -55,14 +55,24 @@ export default function WorkingsPage() {
         }
     };
 
-    const loadWorkings = async () => {
+    const loadWorkings = async (filtersOverride?: any) => {
         try {
+            setLoading(true);
+            const activeFilters = filtersOverride || filters;
             const queryFilters: any = {};
-            if (filters.receptionDate) queryFilters.receptionDate = filters.receptionDate.toISOString();
-            if (filters.workingNumber) queryFilters.workingNumber = filters.workingNumber;
-            if (filters.blBooking) queryFilters.blBooking = filters.blBooking;
-            if (filters.consigneeId) queryFilters.consigneeId = filters.consigneeId;
-            if (filters.state) queryFilters.state = filters.state;
+            
+            if (activeFilters.receptionDate) {
+                // Fix date timezone issue by sending YYYY-MM-DD string based on local date
+                const date = activeFilters.receptionDate;
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                queryFilters.receptionDate = `${year}-${month}-${day}`;
+            }
+            if (activeFilters.workingNumber) queryFilters.workingNumber = activeFilters.workingNumber;
+            if (activeFilters.blBooking) queryFilters.blBooking = activeFilters.blBooking;
+            if (activeFilters.consigneeId) queryFilters.consigneeId = activeFilters.consigneeId;
+            if (activeFilters.state) queryFilters.state = activeFilters.state;
 
             const data = await workingsService.getAll(queryFilters);
             setWorkings(data);
@@ -135,13 +145,15 @@ export default function WorkingsPage() {
     };
 
     const handleClearFilters = () => {
-        setFilters({
+        const emptyFilters = {
             receptionDate: null,
             workingNumber: '',
             blBooking: '',
             consigneeId: '',
             state: '',
-        });
+        };
+        setFilters(emptyFilters);
+        loadWorkings(emptyFilters);
     };
 
     const handleExportExcel = () => {
@@ -324,8 +336,23 @@ export default function WorkingsPage() {
             </div>
 
             {/* Filters Section */}
-            <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+            <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition-all hover:shadow-md dark:border-gray-700 dark:bg-gray-800">
+                <div className="mb-4 flex items-center justify-between">
+                    <h2 className="text-base font-semibold text-gray-900 dark:text-white">
+                        Filtros de Búsqueda
+                    </h2>
+                    {(filters.receptionDate || filters.workingNumber || filters.blBooking || filters.consigneeId || filters.state) && (
+                        <button
+                            onClick={handleClearFilters}
+                            className="flex items-center gap-1 text-xs text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
+                        >
+                            <HiX className="h-3 w-3" />
+                            Limpiar filtros
+                        </button>
+                    )}
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                     <div>
                         <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                             Fecha Recepción
@@ -333,7 +360,7 @@ export default function WorkingsPage() {
                         <DatePicker
                             selected={filters.receptionDate}
                             onChange={(date) => setFilters({ ...filters, receptionDate: date })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                             dateFormat="dd/MM/yyyy"
                             placeholderText="Seleccionar fecha"
                             locale={es}
@@ -347,7 +374,7 @@ export default function WorkingsPage() {
                             type="text"
                             value={filters.workingNumber}
                             onChange={(e) => setFilters({ ...filters, workingNumber: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                             placeholder="Working #"
                         />
                     </div>
@@ -359,7 +386,7 @@ export default function WorkingsPage() {
                             type="text"
                             value={filters.blBooking}
                             onChange={(e) => setFilters({ ...filters, blBooking: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                             placeholder="BL/Booking"
                         />
                     </div>
@@ -370,7 +397,7 @@ export default function WorkingsPage() {
                         <select
                             value={filters.consigneeId}
                             onChange={(e) => setFilters({ ...filters, consigneeId: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                         >
                             <option value="">Todos</option>
                             {consignees.map((c) => (
@@ -385,7 +412,7 @@ export default function WorkingsPage() {
                         <select
                             value={filters.state}
                             onChange={(e) => setFilters({ ...filters, state: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                         >
                             <option value="">Todos</option>
                             <option value="CREADO">CREADO</option>
@@ -394,171 +421,173 @@ export default function WorkingsPage() {
                             <option value="CANCELADO">CANCELADO</option>
                         </select>
                     </div>
-                    <div className="flex flex-wrap items-end gap-2">
-                        <button
-                            onClick={handleSearch}
-                            className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
-                        >
-                            <HiSearch className="h-5 w-5" />
-                            Buscar
-                        </button>
-                        <button
-                            onClick={handleClearFilters}
-                            className="flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-                        >
-                            <HiX className="h-5 w-5" />
-                            Limpiar
-                        </button>
-                    </div>
+                </div>
+
+                <div className="mt-4 flex justify-end border-t border-gray-100 pt-3 dark:border-gray-700">
+                    <button
+                        onClick={() => loadWorkings()}
+                        className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white shadow-sm transition-all hover:bg-blue-700 hover:shadow focus:ring-4 focus:ring-blue-100 dark:focus:ring-blue-900"
+                    >
+                        <HiSearch className="h-4 w-4" />
+                        Buscar Resultados
+                    </button>
                 </div>
             </div>
 
             {/* Table */}
-            <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
                 <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
-                        <thead className="bg-gray-50 dark:bg-gray-900">
+                        <thead className="bg-gray-50 dark:bg-gray-900/50">
                             <tr>
-                                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                     Working
                                 </th>
-                                <th className="hidden px-3 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 md:table-cell">
+                                <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 md:table-cell">
                                     BL/Booking
                                 </th>
-                                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                     Cliente
                                 </th>
-                                <th className="hidden px-3 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 sm:table-cell">
+                                <th className="hidden px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 sm:table-cell">
                                     Nave
                                 </th>
 
-                                <th className="px-3 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                                <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                     Estado
                                 </th>
                                 {permissions.canViewFinancialData(user) && (
                                     <>
-                                        <th className="hidden px-3 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 lg:table-cell">
+                                        <th className="hidden px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 lg:table-cell">
                                             Compras
                                         </th>
-                                        <th className="hidden px-3 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 lg:table-cell">
+                                        <th className="hidden px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 lg:table-cell">
                                             Ventas
                                         </th>
-                                        <th className="hidden px-3 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 md:table-cell">
+                                        <th className="hidden px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 md:table-cell">
                                             Utilidad
                                         </th>
                                     </>
                                 )}
-                                <th className="px-3 py-3 text-center text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300">
+                                <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                     Acciones
                                 </th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
-                            {workings.map((working) => (
-                                <tr key={working.id} className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                                    <td className="px-3 py-2 text-xs font-medium text-gray-900 dark:text-white">
-                                        {working.workingNumber || '-'}
-                                    </td>
-                                    <td className="hidden px-3 py-2 text-xs text-gray-600 dark:text-gray-400 md:table-cell">
-                                        {working.blBooking || '-'}
-                                    </td>
-                                    <td className="px-3 py-2 text-xs text-gray-600 dark:text-gray-400">
-                                        {working.client?.name || '-'}
-                                    </td>
-                                    <td className="hidden px-3 py-2 text-xs text-gray-600 dark:text-gray-400 sm:table-cell">
-                                        {working.ship || '-'}
-                                    </td>
-
-                                    <td className="px-3 py-2 text-xs">
-                                        <select
-                                            value={working.state || 'CREADO'}
-                                            onChange={(e) => handleStateChange(working.id, e.target.value)}
-                                            className={`rounded-full px-2 py-1 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-offset-2 ${working.state === 'CREADO' ? 'bg-green-100 text-green-800 focus:ring-green-500 dark:bg-green-900 dark:text-green-200' :
-                                                working.state === 'EN_PROCESO' ? 'bg-yellow-100 text-yellow-800 focus:ring-yellow-500 dark:bg-yellow-900 dark:text-yellow-200' :
-                                                    working.state === 'FINALIZADO' ? 'bg-red-100 text-red-800 focus:ring-red-500 dark:bg-red-900 dark:text-red-200' :
-                                                        working.state === 'CANCELADO' ? 'bg-red-100 text-red-800 line-through focus:ring-red-500 dark:bg-red-900 dark:text-red-200' :
-                                                            'bg-gray-100 text-gray-800 focus:ring-gray-500 dark:bg-gray-700 dark:text-gray-300'
-                                                }`}
-                                        >
-                                            <option value="CREADO">CREADO</option>
-                                            <option value="EN_PROCESO">EN PROCESO</option>
-                                            <option value="FINALIZADO">FINALIZADO</option>
-                                            <option value="CANCELADO">CANCELADO</option>
-                                        </select>
-                                    </td>
-                                    {permissions.canViewFinancialData(user) && (
-                                        <>
-                                            <td className="hidden px-3 py-3 text-right text-sm text-gray-900 dark:text-white lg:table-cell">
-                                                {formatCurrency(Number(working.purchaseTotal || 0))}
-                                            </td>
-                                            <td className="hidden px-3 py-3 text-right text-sm text-gray-900 dark:text-white lg:table-cell">
-                                                {formatCurrency(Number(working.saleTotal || 0))}
-                                            </td>
-                                            <td className={`hidden px-3 py-2 text-right text-xs font-semibold md:table-cell ${Number(working.profitLoss || 0) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
-                                                {formatCurrency(Number(working.profitLoss || 0))}
-                                            </td>
-                                        </>
-                                    )}
-                                    <td className="px-2 py-2 text-center text-sm">
-                                        <div className="flex flex-col gap-1">
-                                            {/* Primera fila: Ver, Compras, Ventas */}
-                                            <div className="flex justify-center gap-0.5">
-                                                <Link
-                                                    href={`/workings/${working.id}`}
-                                                    className="rounded p-0.5 text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                                                    title="Ver"
-                                                >
-                                                    <HiEye className="h-4 w-4" />
-                                                </Link>
-                                                {permissions.canViewFinancialData(user) && (
-                                                    <>
-                                                        <button
-                                                            onClick={() => handleOpenPurchases(working)}
-                                                            className="rounded p-0.5 text-purple-600 transition-colors hover:bg-purple-50 dark:hover:bg-purple-900/20"
-                                                            title="Compras"
-                                                        >
-                                                            <HiShoppingCart className="h-4 w-4" />
-                                                        </button>
-                                                    </>
-                                                )}
-                                            </div>
-
-                                            {/* Segunda fila: Editar, Duplicar, Eliminar */}
-                                            <div className="flex justify-center gap-0.5">
-                                                <PermissionGuard action="edit_working">
-                                                    <Link
-                                                        href={`/workings/${working.id}/edit`}
-                                                        className="rounded p-0.5 text-yellow-600 transition-colors hover:bg-yellow-50 dark:hover:bg-yellow-900/20"
-                                                        title="Editar"
-                                                    >
-                                                        <HiPencil className="h-4 w-4" />
-                                                    </Link>
-                                                </PermissionGuard>
-
-                                                <PermissionGuard action="create_working">
-                                                    <button
-                                                        onClick={() => handleDuplicate(working.id)}
-                                                        className="rounded p-0.5 text-teal-600 transition-colors hover:bg-teal-50 dark:hover:bg-teal-900/20"
-                                                        title="Duplicar"
-                                                    >
-                                                        <HiDocumentDuplicate className="h-4 w-4" />
-                                                    </button>
-                                                </PermissionGuard>
-
-                                                <PermissionGuard action="delete_working">
-                                                    <button
-                                                        onClick={() => handleDelete(working.id)}
-                                                        className="rounded p-0.5 text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20"
-                                                        title="Eliminar"
-                                                    >
-                                                        <HiTrash className="h-4 w-4" />
-                                                    </button>
-                                                </PermissionGuard>
-                                            </div>
-                                        </div>
+                        <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                            {workings.length === 0 ? (
+                                <tr>
+                                    <td colSpan={10} className="px-4 py-8 text-center text-sm text-gray-500 dark:text-gray-400">
+                                        No se encontraron workings
                                     </td>
                                 </tr>
-                            ))}
+                            ) : (
+                                workings.map((working) => (
+                                    <tr key={working.id} className="group transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                                        <td className="whitespace-nowrap px-4 py-2 text-sm font-medium text-gray-900 dark:text-white">
+                                            {working.workingNumber || '-'}
+                                        </td>
+                                        <td className="hidden whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300 md:table-cell">
+                                            {working.blBooking || '-'}
+                                        </td>
+                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                            {working.client?.name || '-'}
+                                        </td>
+                                        <td className="hidden whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300 sm:table-cell">
+                                            {working.ship || '-'}
+                                        </td>
+
+                                        <td className="whitespace-nowrap px-4 py-2 text-sm">
+                                            <select
+                                                value={working.state || 'CREADO'}
+                                                onChange={(e) => handleStateChange(working.id, e.target.value)}
+                                                className={`rounded-full px-2 py-0.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-offset-2 ${working.state === 'CREADO' ? 'bg-green-100 text-green-800 focus:ring-green-500 dark:bg-green-900/30 dark:text-green-300' :
+                                                    working.state === 'EN_PROCESO' ? 'bg-yellow-100 text-yellow-800 focus:ring-yellow-500 dark:bg-yellow-900/30 dark:text-yellow-300' :
+                                                        working.state === 'FINALIZADO' ? 'bg-blue-100 text-blue-800 focus:ring-blue-500 dark:bg-blue-900/30 dark:text-blue-300' :
+                                                            working.state === 'CANCELADO' ? 'bg-red-100 text-red-800 line-through focus:ring-red-500 dark:bg-red-900/30 dark:text-red-300' :
+                                                                'bg-gray-100 text-gray-800 focus:ring-gray-500 dark:bg-gray-700 dark:text-gray-300'
+                                                    }`}
+                                            >
+                                                <option value="CREADO">CREADO</option>
+                                                <option value="EN_PROCESO">EN PROCESO</option>
+                                                <option value="FINALIZADO">FINALIZADO</option>
+                                                <option value="CANCELADO">CANCELADO</option>
+                                            </select>
+                                        </td>
+                                        {permissions.canViewFinancialData(user) && (
+                                            <>
+                                                <td className="hidden whitespace-nowrap px-4 py-2 text-right text-sm text-gray-900 dark:text-white lg:table-cell">
+                                                    {formatCurrency(Number(working.purchaseTotal || 0))}
+                                                </td>
+                                                <td className="hidden whitespace-nowrap px-4 py-2 text-right text-sm text-gray-900 dark:text-white lg:table-cell">
+                                                    {formatCurrency(Number(working.saleTotal || 0))}
+                                                </td>
+                                                <td className={`hidden whitespace-nowrap px-4 py-2 text-right text-sm font-semibold md:table-cell ${Number(working.profitLoss || 0) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`}>
+                                                    {formatCurrency(Number(working.profitLoss || 0))}
+                                                </td>
+                                            </>
+                                        )}
+                                        <td className="whitespace-nowrap px-4 py-2 text-center text-sm">
+                                            <div className="flex flex-col items-center gap-1">
+                                                {/* Primera fila: Ver, Compras, Ventas */}
+                                                <div className="flex justify-center gap-1">
+                                                    <Link
+                                                        href={`/workings/${working.id}`}
+                                                        className="rounded-md p-1 text-blue-600 transition-colors hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20"
+                                                        title="Ver"
+                                                    >
+                                                        <HiEye className="h-4 w-4" />
+                                                    </Link>
+                                                    {permissions.canViewFinancialData(user) && (
+                                                        <>
+                                                            <button
+                                                                onClick={() => handleOpenPurchases(working)}
+                                                                className="rounded-md p-1 text-purple-600 transition-colors hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-900/20"
+                                                                title="Compras"
+                                                            >
+                                                                <HiShoppingCart className="h-4 w-4" />
+                                                            </button>
+                                                        </>
+                                                    )}
+                                                </div>
+
+                                                {/* Segunda fila: Editar, Duplicar, Eliminar */}
+                                                <div className="flex justify-center gap-1">
+                                                    <PermissionGuard action="edit_working">
+                                                        <Link
+                                                            href={`/workings/${working.id}/edit`}
+                                                            className="rounded-md p-1 text-yellow-600 transition-colors hover:bg-yellow-50 dark:text-yellow-400 dark:hover:bg-yellow-900/20"
+                                                            title="Editar"
+                                                        >
+                                                            <HiPencil className="h-4 w-4" />
+                                                        </Link>
+                                                    </PermissionGuard>
+
+                                                    <PermissionGuard action="create_working">
+                                                        <button
+                                                            onClick={() => handleDuplicate(working.id)}
+                                                            className="rounded-md p-1 text-teal-600 transition-colors hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-900/20"
+                                                            title="Duplicar"
+                                                        >
+                                                            <HiDocumentDuplicate className="h-4 w-4" />
+                                                        </button>
+                                                    </PermissionGuard>
+
+                                                    <PermissionGuard action="delete_working">
+                                                        <button
+                                                            onClick={() => handleDelete(working.id)}
+                                                            className="rounded-md p-1 text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                                                            title="Eliminar"
+                                                        >
+                                                            <HiTrash className="h-4 w-4" />
+                                                        </button>
+                                                    </PermissionGuard>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                 </div>

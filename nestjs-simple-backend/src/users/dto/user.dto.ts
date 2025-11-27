@@ -23,6 +23,11 @@ export class CreateUserDto {
     @IsNotEmpty()
     lastName: string;
 
+    @ApiPropertyOptional({ example: 'jdoe' })
+    @IsString()
+    @IsOptional()
+    username?: string;
+
     @ApiPropertyOptional({ example: 1, description: 'Role ID' })
     @IsNumber()
     @IsOptional()
@@ -65,6 +70,11 @@ export class UpdateUserDto {
     @IsString()
     @IsOptional()
     lastName?: string;
+
+    @ApiPropertyOptional({ example: 'jdoe' })
+    @IsString()
+    @IsOptional()
+    username?: string;
 
     @ApiPropertyOptional({ example: 1, description: 'Role ID' })
     @IsNumber()

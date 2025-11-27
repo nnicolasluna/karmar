@@ -49,15 +49,7 @@ export class CreateWorkingSaleDto {
     @IsInt()
     serviceId?: number;
 
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    type?: string;
 
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    category?: string;
 
     @ApiProperty()
     @IsNumber()
@@ -73,15 +65,22 @@ export class CreateWorkingSaleDto {
     @IsString()
     notes?: string;
 
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsDateString()
-    saleOrderDate?: string;
+
 
     @ApiProperty({ required: false })
     @IsOptional()
     @IsInt()
     clientId?: number;
+
+    @ApiProperty({ required: false, description: 'Tipo de venta' })
+    @IsOptional()
+    @IsString()
+    type?: string;
+
+    @ApiProperty({ required: false, description: 'Categoría de venta' })
+    @IsOptional()
+    @IsString()
+    category?: string;
 
     @ApiProperty()
     @IsNumber()
@@ -122,6 +121,11 @@ export class CreateWorkingSaleDto {
     @IsDateString()
     operationDate?: string;
 
+    @ApiProperty({ required: false, description: 'Fecha de orden de venta' })
+    @IsOptional()
+    @IsDateString()
+    saleOrderDate?: string;
+
     @ApiProperty({ required: false })
     @IsOptional()
     @IsString()
@@ -144,15 +148,7 @@ export class UpdateWorkingSaleDto {
     @IsInt()
     serviceId?: number;
 
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    type?: string;
 
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    category?: string;
 
     @ApiProperty({ required: false })
     @IsOptional()
@@ -169,15 +165,22 @@ export class UpdateWorkingSaleDto {
     @IsString()
     notes?: string;
 
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsDateString()
-    saleOrderDate?: string;
+
 
     @ApiProperty({ required: false })
     @IsOptional()
     @IsInt()
     clientId?: number;
+
+    @ApiProperty({ required: false, description: 'Tipo de venta' })
+    @IsOptional()
+    @IsString()
+    type?: string;
+
+    @ApiProperty({ required: false, description: 'Categoría de venta' })
+    @IsOptional()
+    @IsString()
+    category?: string;
 
     @ApiProperty({ required: false })
     @IsOptional()
@@ -219,6 +222,11 @@ export class UpdateWorkingSaleDto {
     @IsOptional()
     @IsDateString()
     operationDate?: string;
+
+    @ApiProperty({ required: false, description: 'Fecha de orden de venta' })
+    @IsOptional()
+    @IsDateString()
+    saleOrderDate?: string;
 
     @ApiProperty({ required: false })
     @IsOptional()

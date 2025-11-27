@@ -24,19 +24,23 @@ export class AuthService {
         // Hash password
         const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 
+        // Generate username from email if not provided
+        const username = registerDto.username || registerDto.email.split('@')[0];
+
         // Create user with default role (Operador = 4)
         const user = await this.prisma.userAccount.create({
             data: {
                 email: registerDto.email,
+                username,
                 password: hashedPassword,
                 name: registerDto.name,
                 lastName: registerDto.lastName || '',
-                roleId: BigInt(4), // Default to Operador
+                role: { connect: { id: 4n } }, // Connect to Operador role
             },
             include: {
                 role: true,
             },
-        });
+        }) as any; // Type assertion needed for included relations
 
         // Generate JWT
         const payload = {
@@ -67,13 +71,23 @@ export class AuthService {
     }
 
     async login(loginDto: LoginDto) {
-        // Find user with role
-        const user = await this.prisma.userAccount.findUnique({
+        // Find user with role - try by email OR username
+        let user = await this.prisma.userAccount.findUnique({
             where: { email: loginDto.email },
             include: {
                 role: true,
             },
         });
+
+        // If not found by email, try by username
+        if (!user) {
+            user = await this.prisma.userAccount.findUnique({
+                where: { username: loginDto.email },
+                include: {
+                    role: true,
+                },
+            });
+        }
 
         if (!user) {
             throw new UnauthorizedException('Invalid credentials');
