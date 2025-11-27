@@ -4,18 +4,25 @@ import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { HiArrowLeft, HiSave, HiPlus, HiTrash, HiPencil, HiCube, HiScale, HiClock, HiCurrencyDollar } from 'react-icons/hi';
 import { toast } from 'sonner';
+import DatePicker from 'react-datepicker';
+import "react-datepicker/dist/react-datepicker.css";
+import { registerLocale } from  "react-datepicker";
+import { es } from 'date-fns/locale/es';
 import { workingsService } from '@/services/workings.service';
 import { clientsService } from '@/services/clients.service';
 import { consigneesService } from '@/services/consignees.service';
 import { servicesService } from '@/services/services.service';
 import { containerTypesService } from '@/services/container-types.service';
 import { chargesService } from '@/services/charges.service';
-import type { Working } from '@/types/working';
+import TransactionDetailModal from '@/components/workings/TransactionDetailModal';
+import { WorkingSale, WorkingPurchase } from '@/types/working';
+
+registerLocale('es', es);
 
 interface ServiceSale {
-    id: string;
+    id: string; // Service Catalog ID
+    saleId?: string; // WorkingSale ID (for updates)
     name: string;
-    cost: number;
     description: string;
     weight: number;
     turn: string;
@@ -27,15 +34,13 @@ interface ServiceSale {
     containerTypeId: string;
     chargeId: string;
     notes: string;
+    // Campos de venta
     type: string;
     category: string;
     netValue: number;
     iva: number;
     grossValue: number;
     state: string;
-    saleNotes: string;
-
-    saleId?: string; // ID of the WorkingSale for updates
 }
 
 export default function EditWorkingPage() {
@@ -53,6 +58,14 @@ export default function EditWorkingPage() {
     const [deletedSales, setDeletedSales] = useState<string[]>([]);
     const [editingServiceIndex, setEditingServiceIndex] = useState<number | null>(null);
     const [showServiceForm, setShowServiceForm] = useState(false);
+    
+    // Purchases State
+    const [purchases, setPurchases] = useState<WorkingPurchase[]>([]);
+
+    // Detail Modal State
+    const [detailModalOpen, setDetailModalOpen] = useState(false);
+    const [selectedItem, setSelectedItem] = useState<WorkingSale | WorkingPurchase | null>(null);
+    const [detailType, setDetailType] = useState<'sale' | 'purchase'>('sale');
 
     const [formData, setFormData] = useState({
         workingNumber: '',
@@ -65,9 +78,8 @@ export default function EditWorkingPage() {
     });
 
     const [currentService, setCurrentService] = useState<ServiceSale>({
-        id: Math.random().toString(),
+        id: '',
         name: '',
-        cost: 0,
         description: '',
         weight: 0,
         turn: '',
@@ -85,7 +97,6 @@ export default function EditWorkingPage() {
         iva: 0,
         grossValue: 0,
         state: 'CREADO',
-        saleNotes: '',
     });
 
     useEffect(() => {
@@ -114,7 +125,6 @@ export default function EditWorkingPage() {
             setContainerTypes(containerTypesData);
             setCharges(chargesData);
 
-            // Populate form with existing data
             setFormData({
                 workingNumber: workingData.workingNumber || '',
                 ship: workingData.ship || '',
@@ -125,12 +135,10 @@ export default function EditWorkingPage() {
                 state: workingData.state || '',
             });
 
-            // Load services list from workingSales array
             const allServices: ServiceSale[] = [];
 
             if (workingData.workingSales && workingData.workingSales.length > 0) {
                 workingData.workingSales.forEach((sale: any) => {
-                    // Get service ID from sale
                     let serviceId = sale.serviceId?.toString();
                     if (!serviceId && sale.service?.name) {
                         const matchingService = servicesData.find((s: any) => s.name === sale.service.name);
@@ -139,13 +147,10 @@ export default function EditWorkingPage() {
                         }
                     }
 
-                    const finalServiceId = serviceId || Math.random().toString();
-
                     allServices.push({
-                        id: finalServiceId, // Service catalog ID
-                        saleId: sale.id?.toString(), // WorkingSale ID for updates
+                        id: serviceId || '',
+                        saleId: sale.id?.toString(),
                         name: sale.service?.name || '',
-                        cost: Number(sale.netValue || 0),
                         description: sale.service?.description || '',
                         weight: Number(sale.weight || 0),
                         turn: sale.turn || '',
@@ -163,12 +168,12 @@ export default function EditWorkingPage() {
                         iva: Number(sale.iva || 0),
                         grossValue: Number(sale.grossValue || 0),
                         state: sale.state || 'CREADO',
-                        saleNotes: sale.notes || '',
                     });
                 });
             }
             
             setServicesList(allServices);
+            setPurchases(workingData.workingPurchases || []);
 
         } catch (error) {
             console.error('Error loading data:', error);
@@ -178,6 +183,12 @@ export default function EditWorkingPage() {
         }
     };
 
+    const handleItemClick = (item: any, type: 'sale' | 'purchase') => {
+        setSelectedItem(item);
+        setDetailType(type);
+        setDetailModalOpen(true);
+    };
+
     const handleServiceChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
         const serviceId = e.target.value;
         const selectedService = services.find((s) => s.id.toString() === serviceId);
@@ -185,16 +196,15 @@ export default function EditWorkingPage() {
         if (selectedService) {
             setCurrentService({
                 ...currentService,
-                id: selectedService.id.toString(), // Ensure string
+                id: selectedService.id.toString(),
                 name: selectedService.name,
                 description: selectedService.description || '',
-                cost: 0,
-                netValue: 0,
+                netValue: 0, // Reset price or fetch from service if available
             });
         } else {
             setCurrentService({
                 ...currentService,
-                id: Math.random().toString(),
+                id: '',
                 name: '',
                 description: '',
                 netValue: 0,
@@ -214,10 +224,9 @@ export default function EditWorkingPage() {
 
         if (editingServiceIndex !== null) {
             const updated = [...servicesList];
-            // Preserve the saleId if it exists
             updated[editingServiceIndex] = {
                 ...currentService,
-                saleId: updated[editingServiceIndex].saleId
+                saleId: updated[editingServiceIndex].saleId // Preserve saleId
             };
             setServicesList(updated);
             toast.success('Servicio actualizado');
@@ -226,7 +235,6 @@ export default function EditWorkingPage() {
             toast.success('Servicio agregado');
         }
 
-        // Reset form and hide
         resetServiceForm();
         setShowServiceForm(false);
     };
@@ -238,9 +246,8 @@ export default function EditWorkingPage() {
 
     const resetServiceForm = () => {
         setCurrentService({
-            id: Math.random().toString(),
+            id: '',
             name: '',
-            cost: 0,
             description: '',
             weight: 0,
             turn: '',
@@ -258,7 +265,6 @@ export default function EditWorkingPage() {
             iva: 0,
             grossValue: 0,
             state: 'CREADO',
-            saleNotes: '',
         });
         setEditingServiceIndex(null);
     };
@@ -270,10 +276,6 @@ export default function EditWorkingPage() {
     };
 
     const removeService = (index: number) => {
-        if (index === 0) {
-            toast.error('No se puede eliminar el servicio principal');
-            return;
-        }
         const serviceToRemove = servicesList[index];
         if (serviceToRemove.saleId) {
             setDeletedSales([...deletedSales, serviceToRemove.saleId]);
@@ -287,11 +289,9 @@ export default function EditWorkingPage() {
         setLoading(true);
 
         try {
-            // Use a local variable to get the most up-to-date list, including any auto-saved service
             let finalServicesList = [...servicesList];
 
-            // Auto-save pending service if form is being edited
-            if (showServiceForm && currentService.name.trim() && currentService.netValue > 0) {
+            if (showServiceForm && currentService.name.trim()) {
                 if (editingServiceIndex !== null) {
                     finalServicesList[editingServiceIndex] = {
                         ...currentService,
@@ -300,10 +300,7 @@ export default function EditWorkingPage() {
                 } else {
                     finalServicesList.push(currentService);
                 }
-                // Update state for UI consistency
                 setServicesList(finalServicesList);
-
-                // Reset and hide form
                 resetServiceForm();
                 setShowServiceForm(false);
             }
@@ -314,20 +311,20 @@ export default function EditWorkingPage() {
                 return;
             }
 
-            // Build workingSales array from all services
             const workingSales = finalServicesList.map((service) => {
-                // Validate Service ID
                 let serviceId = Number(service.id);
                 if (isNaN(serviceId) || serviceId <= 0) {
                     const foundService = services.find(s => s.name === service.name);
                     if (foundService) {
                         serviceId = Number(foundService.id);
                     } else {
-                        throw new Error(`Service ID inválido para: ${service.name}`);
+                        // If still no ID, it might be a new service type or error. 
+                        // For now assuming valid service selection.
                     }
                 }
 
                 return {
+                    id: service.saleId ? Number(service.saleId) : undefined, // Include ID for updates
                     serviceId: serviceId,
                     type: service.type || 'Service',
                     category: service.category || 'General',
@@ -335,11 +332,10 @@ export default function EditWorkingPage() {
                     iva: Number(service.iva || 0),
                     grossValue: Number(service.grossValue || 0),
                     state: service.state || 'CREADO',
-                    notes: service.notes || service.saleNotes || '',
+                    notes: service.notes,
                     saleOrderDate: service.receptionDate || new Date().toISOString(),
                     clientId: formData.clientId ? Number(formData.clientId) : undefined,
-                    // Operational fields
-                    weight: service.weight !== undefined && service.weight !== null ? Number(service.weight) : undefined,
+                    weight: service.weight !== undefined ? Number(service.weight) : undefined,
                     turn: service.turn || undefined,
                     quantity: service.quantity ? Number(service.quantity) : undefined,
                     brandContainer: service.brandContainer || undefined,
@@ -359,12 +355,13 @@ export default function EditWorkingPage() {
                 clientId: formData.clientId ? Number(formData.clientId) : undefined,
                 consigneeId: formData.consigneeId ? Number(formData.consigneeId) : undefined,
                 state: formData.state || undefined,
-                workingSales: workingSales, // Send all services as sales
+                workingSales: workingSales,
+                deletedSales: deletedSales.length > 0 ? deletedSales.map(Number) : undefined,
             };
 
             await workingsService.update(id, dataToSend);
 
-            toast.success(`Working actualizado con ${workingSales.length} servicio(s)`);
+            toast.success('Working actualizado correctamente');
             router.push('/workings');
         } catch (error: any) {
             console.error('Error:', error);
@@ -406,9 +403,8 @@ export default function EditWorkingPage() {
                             Información Básica
                         </h2>
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                            {/* Working Number removed from here */}
                             <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                     Nave *
                                 </label>
                                 <input
@@ -416,40 +412,40 @@ export default function EditWorkingPage() {
                                     required
                                     value={formData.ship}
                                     onChange={(e) => setFormData({ ...formData, ship: e.target.value })}
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 />
                             </div>
 
                             <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                     BL/Booking
                                 </label>
                                 <input
                                     type="text"
                                     value={formData.blBooking}
                                     onChange={(e) => setFormData({ ...formData, blBooking: e.target.value })}
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                     Destino
                                 </label>
                                 <input
                                     type="text"
                                     value={formData.destiny}
                                     onChange={(e) => setFormData({ ...formData, destiny: e.target.value })}
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                     Cliente
                                 </label>
                                 <select
                                     value={formData.clientId}
                                     onChange={(e) => setFormData({ ...formData, clientId: e.target.value })}
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 >
                                     <option value="">Seleccionar cliente...</option>
                                     {clients.map((client) => (
@@ -460,13 +456,13 @@ export default function EditWorkingPage() {
                                 </select>
                             </div>
                             <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                     Consignatario
                                 </label>
                                 <select
                                     value={formData.consigneeId}
                                     onChange={(e) => setFormData({ ...formData, consigneeId: e.target.value })}
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 >
                                     <option value="">Seleccionar consignatario...</option>
                                     {consignees.map((item) => (
@@ -477,13 +473,13 @@ export default function EditWorkingPage() {
                                 </select>
                             </div>
                             <div>
-                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                     Estado
                                 </label>
                                 <select
                                     value={formData.state}
                                     onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 >
                                     <option value="">Seleccionar estado...</option>
                                     <option value="CREADO">Creado</option>
@@ -494,10 +490,6 @@ export default function EditWorkingPage() {
                             </div>
                         </div>
                     </div>
-
-
-
-
 
                     {/* Servicios/Ventas Asociados */}
                     <div>
@@ -540,7 +532,6 @@ export default function EditWorkingPage() {
                                         </thead>
                                         <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
                                             {servicesList.map((service, index) => {
-                                                // Calculate days difference
                                                 let days = '-';
                                                 if (service.operationDate && service.receptionDate) {
                                                     const start = new Date(service.receptionDate);
@@ -551,7 +542,11 @@ export default function EditWorkingPage() {
                                                 }
 
                                                 return (
-                                                    <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                                    <tr 
+                                                        key={index} 
+                                                        className="cursor-pointer transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                                        onClick={() => handleItemClick(service, 'sale')}
+                                                    >
                                                         <td className="whitespace-nowrap px-4 py-2">
                                                             <div className="flex flex-col">
                                                                 <span className="text-sm font-medium text-gray-900 dark:text-white">
@@ -590,7 +585,7 @@ export default function EditWorkingPage() {
                                                             <div className="flex justify-end gap-2">
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => editService(index)}
+                                                                    onClick={(e) => { e.stopPropagation(); editService(index); }}
                                                                     className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
                                                                     title="Editar"
                                                                 >
@@ -598,7 +593,7 @@ export default function EditWorkingPage() {
                                                                 </button>
                                                                 <button
                                                                     type="button"
-                                                                    onClick={() => removeService(index)}
+                                                                    onClick={(e) => { e.stopPropagation(); removeService(index); }}
                                                                     className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 transition-colors"
                                                                     title="Eliminar"
                                                                 >
@@ -635,271 +630,373 @@ export default function EditWorkingPage() {
                                 <h3 className="mb-4 font-medium text-gray-900 dark:text-white">
                                     {editingServiceIndex !== null ? 'Editar Servicio' : 'Agregar Nuevo Servicio/Venta'}
                                 </h3>
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                                {/* Información del Servicio */}
-                                <div className="lg:col-span-3 grid grid-cols-1 gap-4 md:grid-cols-2">
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Nombre del Servicio *
-                                        </label>
-                                        <select
-                                            value={services.find(s => s.name === currentService.name)?.id || ''}
-                                            onChange={handleServiceChange}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        >
-                                            <option value="">Seleccionar servicio...</option>
-                                            {services.map((service) => (
-                                                <option key={service.id} value={service.id}>
-                                                    {service.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Descripción
-                                        </label>
-                                        <div className="flex min-h-[38px] w-full items-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
-                                            {currentService.description || 'Sin descripción'}
+                                
+                                <div className="space-y-4">
+                                    {/* Fila 1: Nombre, Descripción, Turno */}
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Nombre del Servicio *
+                                            </label>
+                                            <select
+                                                value={services.find(s => s.name === currentService.name)?.id || ''}
+                                                onChange={handleServiceChange}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                            >
+                                                <option value="">Seleccionar servicio...</option>
+                                                {services.map((service) => (
+                                                    <option key={service.id} value={service.id}>
+                                                        {service.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Descripción
+                                            </label>
+                                            <div className="flex min-h-[30px] w-full items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                                                {currentService.description || 'Sin descripción'}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Turno
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={currentService.turn}
+                                                onChange={(e) => setCurrentService({ ...currentService, turn: e.target.value })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            />
                                         </div>
                                     </div>
-                                </div>
 
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Cantidad
-                                    </label>
-                                    <input
-                                        type="number"
-                                        value={currentService.quantity}
-                                        onChange={(e) => setCurrentService({ ...currentService, quantity: Number(e.target.value) })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Peso (kg)
-                                    </label>
-                                    <input
-                                        type="number"
-                                        step="0.01"
-                                        value={currentService.weight}
-                                        onChange={(e) => setCurrentService({ ...currentService, weight: Number(e.target.value) })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Turno
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={currentService.turn}
-                                        onChange={(e) => setCurrentService({ ...currentService, turn: e.target.value })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Tipo de Contenedor
-                                    </label>
-                                    <select
-                                        value={currentService.containerTypeId}
-                                        onChange={(e) => setCurrentService({ ...currentService, containerTypeId: e.target.value })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    >
-                                        <option value="">Seleccionar...</option>
-                                        {containerTypes.map((item) => (
-                                            <option key={item.id} value={item.id}>
-                                                {item.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Marca de Contenedor
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={currentService.brandContainer}
-                                        onChange={(e) => setCurrentService({ ...currentService, brandContainer: e.target.value })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Almacenamiento
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={currentService.storage}
-                                        onChange={(e) => setCurrentService({ ...currentService, storage: e.target.value })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Carga
-                                    </label>
-                                    <select
-                                        value={currentService.chargeId}
-                                        onChange={(e) => setCurrentService({ ...currentService, chargeId: e.target.value })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    >
-                                        <option value="">Seleccionar...</option>
-                                        {charges.map((item) => (
-                                            <option key={item.id} value={item.id}>
-                                                {item.name}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Fecha de Recepción
-                                    </label>
-                                    <input
-                                        type="date"
-                                        value={currentService.receptionDate}
-                                        onChange={(e) => setCurrentService({ ...currentService, receptionDate: e.target.value })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Fecha de Operación
-                                    </label>
-                                    <input
-                                        type="date"
-                                        value={currentService.operationDate}
-                                        onChange={(e) => setCurrentService({ ...currentService, operationDate: e.target.value })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    />
-                                </div>
+                                    {/* Fila 2: Cantidad, Peso, Almacenamiento, Carga */}
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Cantidad
+                                            </label>
+                                            <input
+                                                type="number"
+                                                value={currentService.quantity}
+                                                onChange={(e) => setCurrentService({ ...currentService, quantity: Number(e.target.value) })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Peso (kg)
+                                            </label>
+                                            <input
+                                                type="number"
+                                                step="0.01"
+                                                value={currentService.weight}
+                                                onChange={(e) => setCurrentService({ ...currentService, weight: Number(e.target.value) })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Almacenamiento
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={currentService.storage}
+                                                onChange={(e) => setCurrentService({ ...currentService, storage: e.target.value })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Carga
+                                            </label>
+                                            <select
+                                                value={currentService.chargeId}
+                                                onChange={(e) => setCurrentService({ ...currentService, chargeId: e.target.value })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            >
+                                                <option value="">Seleccionar...</option>
+                                                {charges.map((item) => (
+                                                    <option key={item.id} value={item.id}>
+                                                        {item.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    </div>
 
-                                {/* Información de Venta */}
-                                <div className="lg:col-span-3">
-                                    <h4 className="mb-3 text-sm font-medium text-gray-900 dark:text-white">
-                                        Información de Venta
-                                    </h4>
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Tipo
-                                    </label>
-                                    <select
-                                        value={currentService.type}
-                                        onChange={(e) => setCurrentService({ ...currentService, type: e.target.value })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    >
-                                        <option value="Service">Servicio</option>
-                                        <option value="Product">Producto</option>
-                                        <option value="Mixed">Mixto</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Categoría
-                                    </label>
-                                    <select
-                                        value={currentService.category}
-                                        onChange={(e) => setCurrentService({ ...currentService, category: e.target.value })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    >
-                                        <option value="Initial">Inicial</option>
-                                        <option value="General">General</option>
-                                        <option value="Additional">Adicional</option>
-                                        <option value="Special">Especial</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Estado de Venta
-                                    </label>
-                                    <select
-                                        value={currentService.state}
-                                        onChange={(e) => setCurrentService({ ...currentService, state: e.target.value })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                    >
-                                        <option value="CREADO">Creado</option>
-                                        <option value="EN_PROCESO">En Proceso</option>
-                                        <option value="OBSERVADO">Observado</option>
-                                        <option value="FINALIZADO">Finalizado</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Valor Neto *
-                                    </label>
-                                    <input
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
-                                        value={currentService.netValue}
-                                        onChange={(e) => setCurrentService({ ...currentService, netValue: Number(e.target.value) })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        placeholder="0.00"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        IVA
-                                    </label>
-                                    <input
-                                        type="number"
-                                        step="0.01"
-                                        min="0"
-                                        value={currentService.iva}
-                                        onChange={(e) => setCurrentService({ ...currentService, iva: Number(e.target.value) })}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        placeholder="0.00"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Valor Bruto (Auto)
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={Number(currentService.grossValue || 0).toFixed(2)}
-                                        readOnly
-                                        className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-500 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-400"
-                                    />
-                                </div>
-                                <div className="lg:col-span-3">
-                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                        Notas
-                                    </label>
-                                    <textarea
-                                        value={currentService.saleNotes}
-                                        onChange={(e) => setCurrentService({ ...currentService, saleNotes: e.target.value })}
-                                        rows={2}
-                                        className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        placeholder="Notas adicionales..."
-                                    />
-                                </div>
+                                    {/* Fila 3: Tipo Contenedor, Marca, Fecha Recepción, Fecha Operación */}
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Tipo de Contenedor
+                                            </label>
+                                            <select
+                                                value={currentService.containerTypeId}
+                                                onChange={(e) => setCurrentService({ ...currentService, containerTypeId: e.target.value })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            >
+                                                <option value="">Seleccionar...</option>
+                                                {containerTypes.map((item) => (
+                                                    <option key={item.id} value={item.id}>
+                                                        {item.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Marca Contenedor
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={currentService.brandContainer}
+                                                onChange={(e) => setCurrentService({ ...currentService, brandContainer: e.target.value })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Fecha Recepción
+                                            </label>
+                                            <DatePicker
+                                                selected={currentService.receptionDate ? new Date(currentService.receptionDate) : null}
+                                                onChange={(date) => setCurrentService({ ...currentService, receptionDate: date ? date.toISOString().split('T')[0] : '' })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                dateFormat="dd/MM/yyyy"
+                                                placeholderText="Seleccionar fecha"
+                                                locale={es}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Fecha Operación
+                                            </label>
+                                            <DatePicker
+                                                selected={currentService.operationDate ? new Date(currentService.operationDate) : null}
+                                                onChange={(date) => setCurrentService({ ...currentService, operationDate: date ? date.toISOString().split('T')[0] : '' })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                dateFormat="dd/MM/yyyy"
+                                                placeholderText="Seleccionar fecha"
+                                                locale={es}
+                                            />
+                                        </div>
+                                    </div>
 
-                                {/* Botones Guardar y Cancelar */}
-                                <div className="lg:col-span-3 flex gap-3 justify-end">
-                                    <button
-                                        type="button"
-                                        onClick={cancelServiceForm}
-                                        className="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
-                                    >
-                                        Cancelar
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={addOrUpdateService}
-                                        className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
-                                    >
-                                        <HiPlus className="h-5 w-5" />
-                                        <span>Guardar Servicio</span>
-                                    </button>
+                                    {/* Fila 4: Detalles de Venta */}
+                                    <div className="border-t border-gray-200 pt-4 mt-2 dark:border-gray-700">
+                                        <h4 className="text-xs font-medium text-gray-900 dark:text-white mb-3">Detalles de Venta</h4>
+                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
+                                            <div>
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                    Tipo *
+                                                </label>
+                                                <select
+                                                    value={currentService.type}
+                                                    onChange={(e) => setCurrentService({ ...currentService, type: e.target.value })}
+                                                    disabled={!currentService.name}
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                >
+                                                    <option value="Service">Servicio</option>
+                                                    <option value="Product">Producto</option>
+                                                    <option value="Mixed">Mixto</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                    Categoría *
+                                                </label>
+                                                <select
+                                                    value={currentService.category}
+                                                    onChange={(e) => setCurrentService({ ...currentService, category: e.target.value })}
+                                                    disabled={!currentService.name}
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                >
+                                                    <option value="Initial">Inicial</option>
+                                                    <option value="General">General</option>
+                                                    <option value="Additional">Adicional</option>
+                                                    <option value="Special">Especial</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                    Estado *
+                                                </label>
+                                                <select
+                                                    value={currentService.state}
+                                                    onChange={(e) => setCurrentService({ ...currentService, state: e.target.value })}
+                                                    disabled={!currentService.name}
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                >
+                                                    <option value="CREADO">Creado</option>
+                                                    <option value="EN_PROCESO">En Proceso</option>
+                                                    <option value="OBSERVADO">Observado</option>
+                                                    <option value="FINALIZADO">Finalizado</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                    Valor Neto *
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    step="0.01"
+                                                    value={currentService.netValue}
+                                                    onChange={(e) => setCurrentService({ ...currentService, netValue: Number(e.target.value) })}
+                                                    disabled={!currentService.name}
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                    IVA
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    step="0.01"
+                                                    value={currentService.iva}
+                                                    onChange={(e) => setCurrentService({ ...currentService, iva: Number(e.target.value) })}
+                                                    disabled={!currentService.name}
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                    Valor Bruto
+                                                </label>
+                                                <input
+                                                    type="number"
+                                                    value={currentService.grossValue}
+                                                    readOnly
+                                                    disabled
+                                                    className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-1.5 text-xs text-gray-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                                                />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Notas */}
+                                    <div>
+                                        <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            Notas
+                                        </label>
+                                        <textarea
+                                            value={currentService.notes}
+                                            onChange={(e) => setCurrentService({ ...currentService, notes: e.target.value })}
+                                            rows={2}
+                                            disabled={!currentService.name}
+                                            className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            placeholder="Notas adicionales..."
+                                        />
+                                    </div>
+
+                                    {/* Botones Guardar y Cancelar */}
+                                    <div className="flex gap-3 justify-end pt-2">
+                                        <button
+                                            type="button"
+                                            onClick={cancelServiceForm}
+                                            className="rounded-md border border-gray-300 px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                                        >
+                                            Cancelar
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={addOrUpdateService}
+                                            className="flex items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-700"
+                                        >
+                                            <HiPlus className="h-4 w-4" />
+                                            <span>Guardar Servicio</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        )}
+                    </div>
+
+                    {/* Compras Asociadas */}
+                    <div className="mb-6 border-t border-gray-200 pt-6 dark:border-gray-700">
+                        <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
+                            Compras Asociadas
+                        </h2>
+                        
+                        {purchases && purchases.length > 0 ? (
+                            <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                                <div className="overflow-x-auto">
+                                    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                        <thead className="bg-gray-50 dark:bg-gray-700/50">
+                                            <tr>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Producto
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Precio (Neto)
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    IVA
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Total
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Fecha
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Estado
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                                            {purchases.map((purchase, index) => (
+                                                <tr 
+                                                    key={purchase.id || index} 
+                                                    className="cursor-pointer transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                                    onClick={() => handleItemClick(purchase, 'purchase')}
+                                                >
+                                                    <td className="whitespace-nowrap px-4 py-2">
+                                                        <span className="text-sm font-medium text-gray-900 dark:text-white">
+                                                            {purchase.product?.name || 'Producto sin nombre'}
+                                                        </span>
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300 font-medium">
+                                                        ${purchase.netValue}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                        ${purchase.iva}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                        ${purchase.grossValue}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                        {purchase.purchaseOrderDate ? new Date(purchase.purchaseOrderDate).toLocaleDateString('es-CL') : '-'}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-2">
+                                                        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                                                            purchase.state === 'FINALIZADO' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+                                                            purchase.state === 'EN_PROCESO' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+                                                            'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                                                        }`}>
+                                                            {purchase.state || 'CREADO'}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        ) : (
+                            <p className="text-sm text-gray-500 dark:text-gray-400 italic">No hay compras asociadas.</p>
                         )}
                     </div>
 
@@ -923,6 +1020,16 @@ export default function EditWorkingPage() {
                     </div>
                 </form>
             </div>
+
+            {/* Detail Modal */}
+            <TransactionDetailModal
+                isOpen={detailModalOpen}
+                onClose={() => setDetailModalOpen(false)}
+                type={detailType}
+                data={selectedItem}
+                charges={charges}
+                containerTypes={containerTypes}
+            />
         </div>
     );
 }

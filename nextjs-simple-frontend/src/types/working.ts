@@ -91,6 +91,16 @@ export interface WorkingSale {
     clientId?: string;
     service?: { id: string; name: string; description?: string }; // Catalog Service
     client?: any;
+    // Operational fields
+    weight?: number;
+    turn?: string;
+    quantity?: number;
+    brandContainer?: string;
+    receptionDate?: string;
+    operationDate?: string;
+    storage?: string;
+    containerTypeId?: string;
+    chargeId?: string;
 }
 
 export interface CreateWorkingData {

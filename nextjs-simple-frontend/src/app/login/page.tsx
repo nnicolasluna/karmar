@@ -83,15 +83,15 @@ export default function LoginPage() {
                         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
                             <div>
                                 <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    Correo Electrónico
+                                    Email o Usuario
                                 </label>
                                 <div className="mt-1">
                                     <input
                                         id="email"
-                                        type="email"
-                                        {...register('email', { required: 'Email es requerido' })}
+                                        type="text"
+                                        {...register('email', { required: 'Email o usuario es requerido' })}
                                         className="block w-full rounded-lg border border-gray-300 bg-gray-50 px-4 py-3 text-gray-900 focus:border-blue-500 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-400"
-                                        placeholder="nombre@empresa.com"
+                                        placeholder="nombre@empresa.com o usuario"
                                     />
                                     {errors.email && (
                                         <p className="mt-1 text-sm text-red-600">{errors.email?.message}</p>

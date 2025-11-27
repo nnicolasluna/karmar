@@ -4,12 +4,18 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { HiArrowLeft, HiSave, HiPlus, HiTrash, HiPencil, HiCube, HiScale, HiClock, HiCurrencyDollar } from 'react-icons/hi';
 import { toast } from 'sonner';
+import DatePicker from 'react-datepicker';
+import "react-datepicker/dist/react-datepicker.css";
+import { registerLocale } from  "react-datepicker";
+import { es } from 'date-fns/locale/es';
 import { workingsService } from '@/services/workings.service';
 import { clientsService } from '@/services/clients.service';
 import { consigneesService } from '@/services/consignees.service';
 import { servicesService } from '@/services/services.service';
 import { containerTypesService } from '@/services/container-types.service';
 import { chargesService } from '@/services/charges.service';
+
+registerLocale('es', es);
 
 interface ServiceSale {
     id: string;
@@ -33,7 +39,6 @@ interface ServiceSale {
     iva: number;
     grossValue: number;
     state: string;
-    saleNotes: string;
 }
 
 export default function NewWorkingPage() {
@@ -80,7 +85,6 @@ export default function NewWorkingPage() {
         iva: 0,
         grossValue: 0,
         state: 'CREADO',
-        saleNotes: '',
     });
 
     useEffect(() => {
@@ -190,7 +194,6 @@ export default function NewWorkingPage() {
             iva: 0,
             grossValue: 0,
             state: 'CREADO',
-            saleNotes: '',
         });
         setEditingServiceIndex(null);
     };
@@ -212,90 +215,93 @@ export default function NewWorkingPage() {
         // Use a local variable to get the most up-to-date list, including any auto-saved service
         let finalServicesList = [...servicesList];
 
-        // Auto-save pending service if form is being edited
-        if (showServiceForm && currentService.name.trim() && currentService.netValue > 0) {
-            if (editingServiceIndex !== null) {
-                finalServicesList[editingServiceIndex] = currentService;
-            } else {
-                finalServicesList.push(currentService);
-            }
-            // Update state for UI consistency (though we use finalServicesList for submission)
-            setServicesList(finalServicesList);
-            
-            // Reset and hide form
-            resetServiceForm();
-            setShowServiceForm(false);
-        }
-
-        if (finalServicesList.length === 0) {
-            toast.error('Debe agregar al menos un servicio');
-            return;
-        }
-
-        setLoading(true);
-
-        try {
-            // Build workingSales array from all services
-            const workingSales = finalServicesList.map((service) => {
-                // Validate Service ID
-                let serviceId = Number(service.id);
-                if (isNaN(serviceId) || serviceId <= 0) {
-                    const foundService = services.find(s => s.name === service.name);
-                    if (foundService) {
-                        serviceId = Number(foundService.id);
-                    } else {
-                        throw new Error(`Service ID inválido para: ${service.name}`);
-                    }
+            // Auto-save pending service if form is being edited (even if incomplete, to avoid data loss)
+            if (showServiceForm && currentService.name.trim()) {
+                if (editingServiceIndex !== null) {
+                    finalServicesList[editingServiceIndex] = currentService;
+                } else {
+                    finalServicesList.push(currentService);
                 }
+                // Update state for UI consistency
+                setServicesList(finalServicesList);
+                
+                // Reset and hide form
+                resetServiceForm();
+                setShowServiceForm(false);
+            }
 
-                return {
-                    serviceId: serviceId,
-                    type: service.type || 'Service',
-                    category: service.category || 'General',
-                    netValue: Number(service.netValue || 0),
-                    iva: Number(service.iva || 0),
-                    grossValue: Number(service.grossValue || 0),
-                    state: service.state || 'CREADO',
-                    notes: service.notes || service.saleNotes || '',
-                    saleOrderDate: service.receptionDate || new Date().toISOString(),
+            if (finalServicesList.length === 0) {
+                toast.error('Debe agregar al menos un servicio');
+                return;
+            }
+
+            setLoading(true);
+
+            try {
+                // Build workingSales array from all services
+                const workingSales = finalServicesList.map((service) => {
+                    // Validate Service ID
+                    let serviceId = Number(service.id);
+                    if (isNaN(serviceId) || serviceId <= 0) {
+                        const foundService = services.find(s => s.name === service.name);
+                        if (foundService) {
+                            serviceId = Number(foundService.id);
+                        } else {
+                            throw new Error(`Service ID inválido para: ${service.name}`);
+                        }
+                    }
+
+                    // Combine notes
+                    const combinedNotes = service.notes;
+
+                    return {
+                        serviceId: serviceId,
+                        type: service.type || 'Service',
+                        category: service.category || 'General',
+                        netValue: Number(service.netValue || 0),
+                        iva: Number(service.iva || 0),
+                        grossValue: Number(service.grossValue || 0),
+                        state: service.state || 'CREADO',
+                        notes: combinedNotes,
+                        saleOrderDate: service.receptionDate || new Date().toISOString(),
+                        clientId: formData.clientId ? Number(formData.clientId) : undefined,
+                        // Operational fields
+                        weight: service.weight !== undefined && service.weight !== null ? Number(service.weight) : undefined,
+                        turn: service.turn || undefined,
+                        quantity: service.quantity ? Number(service.quantity) : undefined,
+                        brandContainer: service.brandContainer || undefined,
+                        receptionDate: service.receptionDate || undefined,
+                        operationDate: service.operationDate || undefined,
+                        storage: service.storage || undefined,
+                        containerTypeId: service.containerTypeId ? Number(service.containerTypeId) : undefined,
+                        chargeId: service.chargeId ? Number(service.chargeId) : undefined,
+                    };
+                });
+
+                // Construct payload for Working creation
+                const workingPayload: any = {
+                    workingNumber: formData.workingNumber || undefined,
+                    ship: formData.ship || undefined,
                     clientId: formData.clientId ? Number(formData.clientId) : undefined,
-                    // Operational fields
-                    weight: service.weight !== undefined && service.weight !== null ? Number(service.weight) : undefined,
-                    turn: service.turn || undefined,
-                    quantity: service.quantity ? Number(service.quantity) : undefined,
-                    brandContainer: service.brandContainer || undefined,
-                    receptionDate: service.receptionDate || undefined,
-                    operationDate: service.operationDate || undefined,
-                    storage: service.storage || undefined,
-                    containerTypeId: service.containerTypeId ? Number(service.containerTypeId) : undefined,
-                    chargeId: service.chargeId ? Number(service.chargeId) : undefined,
+                    consigneeId: formData.consigneeId ? Number(formData.consigneeId) : undefined,
+                    destiny: formData.destiny || undefined,
+                    blBooking: formData.blBooking || undefined,
+                    state: formData.state || 'CREADO',
+                    workingSales: workingSales, // Send all services as sales
                 };
-            });
 
-            // Construct payload for Working creation
-            const workingPayload: any = {
-                workingNumber: formData.workingNumber || undefined,
-                ship: formData.ship || undefined,
-                clientId: formData.clientId ? Number(formData.clientId) : undefined,
-                consigneeId: formData.consigneeId ? Number(formData.consigneeId) : undefined,
-                destiny: formData.destiny || undefined,
-                blBooking: formData.blBooking || undefined,
-                state: formData.state || 'CREADO',
-                workingSales: workingSales, // Send all services as sales
-            };
+                await workingsService.create(workingPayload);
 
-            await workingsService.create(workingPayload);
-
-            toast.success(`Working creado con ${workingSales.length} servicio(s)`);
-            router.push('/workings');
-        } catch (error: any) {
-            console.error('Error:', error);
-            const errorMessage = error.response?.data?.message || error.message || 'Error al crear el working';
-            toast.error(typeof errorMessage === 'string' ? errorMessage : 'Error al crear el working');
-        } finally {
-            setLoading(false);
-        }
-    };
+                toast.success(`Working creado con ${workingSales.length} servicio(s)`);
+                router.push('/workings');
+            } catch (error: any) {
+                console.error('Error:', error);
+                const errorMessage = error.response?.data?.message || error.message || 'Error al crear el working';
+                toast.error(typeof errorMessage === 'string' ? errorMessage : 'Error al crear el working');
+            } finally {
+                setLoading(false);
+            }
+        };
 
     return (
         <div className="space-y-4">
@@ -543,17 +549,18 @@ export default function NewWorkingPage() {
                                 <h3 className="mb-4 font-medium text-gray-900 dark:text-white">
                                     {editingServiceIndex !== null ? 'Editar Servicio' : 'Agregar Nuevo Servicio/Venta'}
                                 </h3>
-                                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                                    {/* Información del Servicio */}
-                                    <div className="lg:col-span-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+                                
+                                <div className="space-y-4">
+                                    {/* Fila 1: Nombre, Descripción, Turno */}
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                                         <div>
-                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                                 Nombre del Servicio *
                                             </label>
                                             <select
                                                 value={services.find(s => s.name === currentService.name)?.id || ''}
                                                 onChange={handleServiceChange}
-                                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                             >
                                                 <option value="">Seleccionar servicio...</option>
                                                 {services.map((service) => (
@@ -564,152 +571,161 @@ export default function NewWorkingPage() {
                                             </select>
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                                 Descripción
                                             </label>
-                                            <div className="flex min-h-[38px] w-full items-center rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                                            <div className="flex min-h-[30px] w-full items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
                                                 {currentService.description || 'Sin descripción'}
                                             </div>
                                         </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Turno
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={currentService.turn}
+                                                onChange={(e) => setCurrentService({ ...currentService, turn: e.target.value })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            />
+                                        </div>
                                     </div>
 
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Cantidad
-                                        </label>
-                                        <input
-                                            type="number"
-                                            value={currentService.quantity}
-                                            onChange={(e) => setCurrentService({ ...currentService, quantity: Number(e.target.value) })}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Peso (kg)
-                                        </label>
-                                        <input
-                                            type="number"
-                                            step="0.01"
-                                            value={currentService.weight}
-                                            onChange={(e) => setCurrentService({ ...currentService, weight: Number(e.target.value) })}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Turno
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={currentService.turn}
-                                            onChange={(e) => setCurrentService({ ...currentService, turn: e.target.value })}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Tipo de Contenedor
-                                        </label>
-                                        <select
-                                            value={currentService.containerTypeId}
-                                            onChange={(e) => setCurrentService({ ...currentService, containerTypeId: e.target.value })}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        >
-                                            <option value="">Seleccionar...</option>
-                                            {containerTypes.map((item) => (
-                                                <option key={item.id} value={item.id}>
-                                                    {item.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Marca Contenedor
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={currentService.brandContainer}
-                                            onChange={(e) => setCurrentService({ ...currentService, brandContainer: e.target.value })}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Fecha Recepción
-                                        </label>
-                                        <input
-                                            type="date"
-                                            value={currentService.receptionDate}
-                                            onChange={(e) => setCurrentService({ ...currentService, receptionDate: e.target.value })}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Fecha Operación
-                                        </label>
-                                        <input
-                                            type="date"
-                                            value={currentService.operationDate}
-                                            onChange={(e) => setCurrentService({ ...currentService, operationDate: e.target.value })}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Almacenamiento
-                                        </label>
-                                        <input
-                                            type="text"
-                                            value={currentService.storage}
-                                            onChange={(e) => setCurrentService({ ...currentService, storage: e.target.value })}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Carga
-                                        </label>
-                                        <select
-                                            value={currentService.chargeId}
-                                            onChange={(e) => setCurrentService({ ...currentService, chargeId: e.target.value })}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                        >
-                                            <option value="">Seleccionar...</option>
-                                            {charges.map((item) => (
-                                                <option key={item.id} value={item.id}>
-                                                    {item.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Notas
-                                        </label>
-                                        <textarea
-                                            value={currentService.notes}
-                                            onChange={(e) => setCurrentService({ ...currentService, notes: e.target.value })}
-                                            rows={1}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                            placeholder="Notas del servicio..."
-                                        />
+                                    {/* Fila 2: Cantidad, Peso, Almacenamiento, Carga */}
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Cantidad
+                                            </label>
+                                            <input
+                                                type="number"
+                                                value={currentService.quantity}
+                                                onChange={(e) => setCurrentService({ ...currentService, quantity: Number(e.target.value) })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Peso (kg)
+                                            </label>
+                                            <input
+                                                type="number"
+                                                step="0.01"
+                                                value={currentService.weight}
+                                                onChange={(e) => setCurrentService({ ...currentService, weight: Number(e.target.value) })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Almacenamiento
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={currentService.storage}
+                                                onChange={(e) => setCurrentService({ ...currentService, storage: e.target.value })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Carga
+                                            </label>
+                                            <select
+                                                value={currentService.chargeId}
+                                                onChange={(e) => setCurrentService({ ...currentService, chargeId: e.target.value })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            >
+                                                <option value="">Seleccionar...</option>
+                                                {charges.map((item) => (
+                                                    <option key={item.id} value={item.id}>
+                                                        {item.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
                                     </div>
 
-                                    {/* Campos de Venta */}
-                                    <div className="lg:col-span-3 border-t border-gray-200 pt-4 mt-2 dark:border-gray-700">
-                                        <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-3">Detalles de Venta</h4>
-                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                                    {/* Fila 3: Tipo Contenedor, Marca, Fecha Recepción, Fecha Operación */}
+                                    <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Tipo de Contenedor
+                                            </label>
+                                            <select
+                                                value={currentService.containerTypeId}
+                                                onChange={(e) => setCurrentService({ ...currentService, containerTypeId: e.target.value })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            >
+                                                <option value="">Seleccionar...</option>
+                                                {containerTypes.map((item) => (
+                                                    <option key={item.id} value={item.id}>
+                                                        {item.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Marca Contenedor
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={currentService.brandContainer}
+                                                onChange={(e) => setCurrentService({ ...currentService, brandContainer: e.target.value })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Fecha Recepción
+                                            </label>
+                                            <DatePicker
+                                                selected={currentService.receptionDate ? new Date(currentService.receptionDate) : null}
+                                                onChange={(date) => setCurrentService({ ...currentService, receptionDate: date ? date.toISOString().split('T')[0] : '' })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                dateFormat="dd/MM/yyyy"
+                                                placeholderText="Seleccionar fecha"
+                                                locale={es}
+                                            />
+                                        </div>
+                                        <div>
+                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                Fecha Operación
+                                            </label>
+                                            <DatePicker
+                                                selected={currentService.operationDate ? new Date(currentService.operationDate) : null}
+                                                onChange={(date) => setCurrentService({ ...currentService, operationDate: date ? date.toISOString().split('T')[0] : '' })}
+                                                disabled={!currentService.name}
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                dateFormat="dd/MM/yyyy"
+                                                placeholderText="Seleccionar fecha"
+                                                locale={es}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    {/* Fila 4: Detalles de Venta */}
+                                    <div className="border-t border-gray-200 pt-4 mt-2 dark:border-gray-700">
+                                        <h4 className="text-xs font-medium text-gray-900 dark:text-white mb-3">Detalles de Venta</h4>
+                                        <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
                                             <div>
-                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                                     Tipo *
                                                 </label>
                                                 <select
                                                     value={currentService.type}
                                                     onChange={(e) => setCurrentService({ ...currentService, type: e.target.value })}
-                                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                                    disabled={!currentService.name}
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 >
                                                     <option value="Service">Servicio</option>
                                                     <option value="Product">Producto</option>
@@ -717,13 +733,14 @@ export default function NewWorkingPage() {
                                                 </select>
                                             </div>
                                             <div>
-                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                                     Categoría *
                                                 </label>
                                                 <select
                                                     value={currentService.category}
                                                     onChange={(e) => setCurrentService({ ...currentService, category: e.target.value })}
-                                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                                    disabled={!currentService.name}
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 >
                                                     <option value="Initial">Inicial</option>
                                                     <option value="General">General</option>
@@ -732,13 +749,14 @@ export default function NewWorkingPage() {
                                                 </select>
                                             </div>
                                             <div>
-                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                                     Estado *
                                                 </label>
                                                 <select
                                                     value={currentService.state}
                                                     onChange={(e) => setCurrentService({ ...currentService, state: e.target.value })}
-                                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                                    disabled={!currentService.name}
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 >
                                                     <option value="CREADO">Creado</option>
                                                     <option value="EN_PROCESO">En Proceso</option>
@@ -747,7 +765,7 @@ export default function NewWorkingPage() {
                                                 </select>
                                             </div>
                                             <div>
-                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                                     Valor Neto *
                                                 </label>
                                                 <input
@@ -755,11 +773,12 @@ export default function NewWorkingPage() {
                                                     step="0.01"
                                                     value={currentService.netValue}
                                                     onChange={(e) => setCurrentService({ ...currentService, netValue: Number(e.target.value) })}
-                                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                                    disabled={!currentService.name}
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 />
                                             </div>
                                             <div>
-                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                                     IVA
                                                 </label>
                                                 <input
@@ -767,32 +786,36 @@ export default function NewWorkingPage() {
                                                     step="0.01"
                                                     value={currentService.iva}
                                                     onChange={(e) => setCurrentService({ ...currentService, iva: Number(e.target.value) })}
-                                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                                    disabled={!currentService.name}
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 />
                                             </div>
                                             <div>
-                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
                                                     Valor Bruto
                                                 </label>
                                                 <input
                                                     type="number"
                                                     value={currentService.grossValue}
                                                     readOnly
-                                                    className="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-sm text-gray-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                                                    disabled
+                                                    className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-1.5 text-xs text-gray-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
                                                 />
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div className="lg:col-span-3">
-                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                            Notas de Venta
+                                    {/* Notas */}
+                                    <div>
+                                        <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            Notas
                                         </label>
                                         <textarea
-                                            value={currentService.saleNotes}
-                                            onChange={(e) => setCurrentService({ ...currentService, saleNotes: e.target.value })}
+                                            value={currentService.notes}
+                                            onChange={(e) => setCurrentService({ ...currentService, notes: e.target.value })}
                                             rows={2}
-                                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                            disabled={!currentService.name}
+                                            className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                             placeholder="Notas adicionales..."
                                         />
                                     </div>

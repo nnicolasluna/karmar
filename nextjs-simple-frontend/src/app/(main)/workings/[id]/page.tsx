@@ -8,8 +8,12 @@ import { toast } from 'sonner';
 import type { Working } from '@/types/working';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { HiArrowLeft, HiPencil } from 'react-icons/hi';
+import { chargesService } from '@/services/charges.service';
+import { containerTypesService } from '@/services/container-types.service';
 
+import TransactionDetailModal from '@/components/workings/TransactionDetailModal';
 import WorkingTransactionsModal from '@/components/workings/WorkingTransactionsModal';
+import { WorkingSale, WorkingPurchase } from '@/types/working';
 
 export default function WorkingDetailPage() {
     const router = useRouter();
@@ -19,21 +23,40 @@ export default function WorkingDetailPage() {
     const [loading, setLoading] = useState(true);
     const [showPurchasesModal, setShowPurchasesModal] = useState(false);
     const [showSalesModal, setShowSalesModal] = useState(false);
+    const [charges, setCharges] = useState<any[]>([]);
+    const [containerTypes, setContainerTypes] = useState<any[]>([]);
+    
+    // Detail Modal State
+    const [detailModalOpen, setDetailModalOpen] = useState(false);
+    const [selectedItem, setSelectedItem] = useState<WorkingSale | WorkingPurchase | null>(null);
+    const [detailType, setDetailType] = useState<'sale' | 'purchase'>('sale');
 
     useEffect(() => {
-        loadWorking();
+        loadData();
     }, [id]);
 
-    const loadWorking = async () => {
+    const loadData = async () => {
         try {
-            const data = await workingsService.getById(id);
-            setWorking(data);
+            const [workingData, chargesData, containerTypesData] = await Promise.all([
+                workingsService.getById(id),
+                chargesService.findAll(),
+                containerTypesService.getAll(),
+            ]);
+            setWorking(workingData);
+            setCharges(chargesData);
+            setContainerTypes(containerTypesData);
         } catch (error: any) {
             toast.error('Error al cargar el working');
             console.error(error);
         } finally {
             setLoading(false);
         }
+    };
+
+    const handleItemClick = (item: WorkingSale | WorkingPurchase, type: 'sale' | 'purchase') => {
+        setSelectedItem(item);
+        setDetailType(type);
+        setDetailModalOpen(true);
     };
 
     if (loading) {
@@ -75,7 +98,7 @@ export default function WorkingDetailPage() {
                         <span>Volver</span>
                     </button>
                     <h1 className="text-2xl font-bold text-gray-900 dark:text-white lg:text-3xl">
-                        Detalle del Working
+                        Detalle del Working {working.workingNumber && <span className="text-gray-500">#{working.workingNumber}</span>}
                     </h1>
                 </div>
                 <Link
@@ -87,82 +110,219 @@ export default function WorkingDetailPage() {
                 </Link>
             </div>
 
-            <div className="space-y-6 rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800">
+            <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:p-6">
                 {/* Información Básica */}
-                <div>
+                <div className="mb-6">
                     <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
                         Información Básica
                     </h2>
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                         <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Número de Working</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.workingNumber || '-'}</p>
+                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Nave</label>
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">{working.ship || '-'}</p>
                         </div>
                         <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Estado</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.state || '-'}</p>
+                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">BL/Booking</label>
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">{working.blBooking || '-'}</p>
                         </div>
                         <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Nave</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.ship || '-'}</p>
+                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Destino</label>
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">{working.destiny || '-'}</p>
                         </div>
                         <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Turno</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.turn || '-'}</p>
+                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Cliente</label>
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">{working.client?.name || '-'}</p>
                         </div>
                         <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">BL/Booking</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.blBooking || '-'}</p>
+                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Consignatario</label>
+                            <p className="text-sm font-medium text-gray-900 dark:text-white">{working.consignee?.name || '-'}</p>
                         </div>
                         <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Cliente</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.client?.name || '-'}</p>
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Consignatario</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.consignee?.name || '-'}</p>
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Destino</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.destiny || '-'}</p>
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Servicio</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.name || '-'}</p>
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Tipo de Contenedor</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.containerType?.name || '-'}</p>
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Cantidad</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.quantity || '-'}</p>
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Peso</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.weight ? `${working.service.weight} kg` : '-'}</p>
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Cargo</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.charge?.name || '-'}</p>
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Almacenamiento</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">{working.service?.storage || '-'}</p>
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Fecha de Recepción</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">
-                                {working.service?.receptionDate ? formatDate(working.service.receptionDate) : '-'}
-                            </p>
-                        </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-500 dark:text-gray-400">Fecha de Operación</label>
-                            <p className="mt-1 text-sm text-gray-900 dark:text-white">
-                                {working.service?.operationDate ? formatDate(working.service.operationDate) : '-'}
-                            </p>
+                            <label className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400">Estado</label>
+                            <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                working.state === 'FINALIZADO' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+                                working.state === 'EN_PROCESO' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+                                working.state === 'OBSERVADO' ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
+                                'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                            }`}>
+                                {working.state || 'CREADO'}
+                            </span>
                         </div>
                     </div>
+                </div>
+
+                {/* Servicios/Ventas Asociados */}
+                <div className="mb-6 border-t border-gray-200 pt-6 dark:border-gray-700">
+                    <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
+                        Servicios/Ventas Asociados
+                    </h2>
+                    
+                    {working.workingSales && working.workingSales.length > 0 ? (
+                        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                    <thead className="bg-gray-50 dark:bg-gray-700/50">
+                                        <tr>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Nombre
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Precio (Neto)
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Carga
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Contenedor
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Cantidad
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Peso
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Días
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                                        {working.workingSales.map((sale, index) => {
+                                            let days = '-';
+                                            if (sale.operationDate && sale.receptionDate) {
+                                                const start = new Date(sale.receptionDate);
+                                                const end = new Date(sale.operationDate);
+                                                const diffTime = Math.abs(end.getTime() - start.getTime());
+                                                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                                                days = diffDays.toString();
+                                            }
+
+                                            return (
+                                                <tr 
+                                                    key={sale.id || index} 
+                                                    className="cursor-pointer transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                                    onClick={() => handleItemClick(sale, 'sale')}
+                                                >
+                                                    <td className="whitespace-nowrap px-4 py-2">
+                                                        <div className="flex flex-col">
+                                                            <span className="text-sm font-medium text-gray-900 dark:text-white">
+                                                                {sale.service?.name || sale.serviceId}
+                                                            </span>
+                                                            <span className={`mt-0.5 inline-flex w-fit items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${sale.type === 'Service'
+                                                                    ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+                                                                    : sale.type === 'Product'
+                                                                        ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
+                                                                        : 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300'
+                                                                }`}>
+                                                                {sale.type === 'Service' ? 'Servicio' : sale.type === 'Product' ? 'Producto' : 'Mixto'}
+                                                            </span>
+                                                        </div>
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300 font-medium">
+                                                        {formatCurrency(Number(sale.netValue || 0))}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                        {charges.find(c => c.id === sale.chargeId)?.name || '-'}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                        {containerTypes.find(c => c.id === sale.containerTypeId)?.name || '-'}
+                                                        {sale.brandContainer && <span className="block text-xs text-gray-400">{sale.brandContainer}</span>}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                        {sale.quantity}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                        {sale.weight ? `${sale.weight} kg` : '-'}
+                                                    </td>
+                                                    <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                        {days}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    ) : (
+                        <p className="text-sm text-gray-500 dark:text-gray-400 italic">No hay servicios asociados.</p>
+                    )}
+                </div>
+
+                {/* Compras Asociadas */}
+                <div className="mb-6 border-t border-gray-200 pt-6 dark:border-gray-700">
+                    <h2 className="mb-4 text-lg font-semibold text-gray-900 dark:text-white">
+                        Compras Asociadas
+                    </h2>
+                    
+                    {working.workingPurchases && working.workingPurchases.length > 0 ? (
+                        <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                            <div className="overflow-x-auto">
+                                <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                    <thead className="bg-gray-50 dark:bg-gray-700/50">
+                                        <tr>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Producto
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Precio (Neto)
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                IVA
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Total
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Fecha
+                                            </th>
+                                            <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                Estado
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                                        {working.workingPurchases.map((purchase, index) => (
+                                            <tr 
+                                                key={purchase.id || index} 
+                                                className="cursor-pointer transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                                onClick={() => handleItemClick(purchase, 'purchase')}
+                                            >
+                                                <td className="whitespace-nowrap px-4 py-2">
+                                                    <span className="text-sm font-medium text-gray-900 dark:text-white">
+                                                        {purchase.product?.name || 'Producto sin nombre'}
+                                                    </span>
+                                                </td>
+                                                <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300 font-medium">
+                                                    {formatCurrency(Number(purchase.netValue || 0))}
+                                                </td>
+                                                <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                    {formatCurrency(Number(purchase.iva || 0))}
+                                                </td>
+                                                <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                    {formatCurrency(Number(purchase.grossValue || 0))}
+                                                </td>
+                                                <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                    {purchase.purchaseOrderDate ? formatDate(purchase.purchaseOrderDate) : '-'}
+                                                </td>
+                                                <td className="whitespace-nowrap px-4 py-2">
+                                                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${
+                                                        purchase.state === 'FINALIZADO' ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300' :
+                                                        purchase.state === 'EN_PROCESO' ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300' :
+                                                        'bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-300'
+                                                    }`}>
+                                                        {purchase.state || 'CREADO'}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    ) : (
+                        <p className="text-sm text-gray-500 dark:text-gray-400 italic">No hay compras asociadas.</p>
+                    )}
                 </div>
 
                 {/* Financiero */}
@@ -219,7 +379,7 @@ export default function WorkingDetailPage() {
                 type="purchases"
                 workingId={id}
                 items={working.workingPurchases || []}
-                onUpdate={loadWorking}
+                onUpdate={loadData}
             />
 
             <WorkingTransactionsModal
@@ -228,7 +388,17 @@ export default function WorkingDetailPage() {
                 type="sales"
                 workingId={id}
                 items={working.workingSales || []}
-                onUpdate={loadWorking}
+                onUpdate={loadData}
+            />
+
+            {/* Detail Modal */}
+            <TransactionDetailModal
+                isOpen={detailModalOpen}
+                onClose={() => setDetailModalOpen(false)}
+                type={detailType}
+                data={selectedItem}
+                charges={charges}
+                containerTypes={containerTypes}
             />
         </div>
     );
