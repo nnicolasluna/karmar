@@ -6,6 +6,7 @@ import {
     IsDateString,
     ValidateNested,
     IsObject,
+    IsArray,
 } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
@@ -32,16 +33,65 @@ class WorkingAdditionalDataDto {
     demurrage?: string;
 }
 
-class WorkingServiceDto {
-    @ApiProperty()
+export class CreateWorkingSaleDto {
+    @ApiProperty({ required: false })
+    @IsOptional()
     @IsInt()
-    serviceId: number;
+    id?: number; // Optional for new sales
+
+    @ApiProperty({ required: false }) // Optional because it might be inferred from parent
+    @IsOptional()
+    @IsInt()
+    workingId?: number;
 
     @ApiProperty({ required: false })
     @IsOptional()
-    @IsNumber()
-    cost?: number;
+    @IsInt()
+    serviceId?: number;
 
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    type?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    category?: string;
+
+    @ApiProperty()
+    @IsNumber()
+    netValue: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    state?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    notes?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsDateString()
+    saleOrderDate?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsInt()
+    clientId?: number;
+
+    @ApiProperty()
+    @IsNumber()
+    iva: number;
+
+    @ApiProperty()
+    @IsNumber()
+    grossValue: number;
+
+    // Operational fields
     @ApiProperty({ required: false })
     @IsOptional()
     @IsNumber()
@@ -86,11 +136,104 @@ class WorkingServiceDto {
     @IsOptional()
     @IsInt()
     chargeId?: number;
+}
+
+export class UpdateWorkingSaleDto {
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsInt()
+    serviceId?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    type?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    category?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsNumber()
+    netValue?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    state?: string;
 
     @ApiProperty({ required: false })
     @IsOptional()
     @IsString()
     notes?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsDateString()
+    saleOrderDate?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsInt()
+    clientId?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsNumber()
+    iva?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsNumber()
+    grossValue?: number;
+
+    // Operational fields
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsNumber()
+    weight?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    turn?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsInt()
+    quantity?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    brandContainer?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsDateString()
+    receptionDate?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsDateString()
+    operationDate?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    storage?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsInt()
+    containerTypeId?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsInt()
+    chargeId?: number;
 }
 
 export class CreateWorkingDto {
@@ -141,12 +284,12 @@ export class CreateWorkingDto {
     @Type(() => WorkingAdditionalDataDto)
     additionalData?: WorkingAdditionalDataDto;
 
-    @ApiProperty({ required: false, type: WorkingServiceDto })
+    @ApiProperty({ required: false, type: [CreateWorkingSaleDto] })
     @IsOptional()
-    @IsObject()
-    @ValidateNested()
-    @Type(() => WorkingServiceDto)
-    workingService?: WorkingServiceDto;
+    @IsArray()
+    @ValidateNested({ each: true })
+    @Type(() => CreateWorkingSaleDto)
+    workingSales?: CreateWorkingSaleDto[];
 }
 
 export class UpdateWorkingDto {
@@ -190,12 +333,12 @@ export class UpdateWorkingDto {
     @IsInt()
     invoiceId?: number;
 
-    @ApiProperty({ required: false, type: WorkingServiceDto })
+    @ApiProperty({ required: false, type: [CreateWorkingSaleDto] }) // Use Create DTO for updates to handle new/existing mix or separate? Usually Update DTO is for partial. But for nested list, it's complex. Let's assume we replace or update.
     @IsOptional()
-    @IsObject()
-    @ValidateNested()
-    @Type(() => WorkingServiceDto)
-    workingService?: WorkingServiceDto;
+    @IsArray()
+    @ValidateNested({ each: true })
+    @Type(() => CreateWorkingSaleDto) // Using Create for simplicity in this refactor, or should we use Update?
+    workingSales?: CreateWorkingSaleDto[];
 }
 
 export class CreateWorkingPurchaseDto {
@@ -265,111 +408,6 @@ export class UpdateWorkingPurchaseDto {
     @IsOptional()
     @IsDateString()
     purchaseOrderDate?: string;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsInt()
-    clientId?: number;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsNumber()
-    iva?: number;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsNumber()
-    grossValue?: number;
-}
-
-export class CreateWorkingSaleDto {
-    @ApiProperty()
-    @IsInt()
-    workingId: number;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsInt()
-    serviceId?: number;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    type?: string;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    category?: string;
-
-    @ApiProperty()
-    @IsNumber()
-    netValue: number;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    state?: string;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    notes?: string;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsDateString()
-    saleOrderDate?: string;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsInt()
-    clientId?: number;
-
-    @ApiProperty()
-    @IsNumber()
-    iva: number;
-
-    @ApiProperty()
-    @IsNumber()
-    grossValue: number;
-}
-
-export class UpdateWorkingSaleDto {
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsInt()
-    serviceId?: number;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    type?: string;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    category?: string;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsNumber()
-    netValue?: number;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    state?: string;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsString()
-    notes?: string;
-
-    @ApiProperty({ required: false })
-    @IsOptional()
-    @IsDateString()
-    saleOrderDate?: string;
 
     @ApiProperty({ required: false })
     @IsOptional()

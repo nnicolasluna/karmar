@@ -14,9 +14,11 @@ export class DashboardService {
         const workingsByState = await this.prisma.working.groupBy({
             by: ['state'],
             where: {
-                workingService: {
-                    receptionDate: {
-                        gte: thirtyDaysAgo,
+                workingSales: {
+                    some: {
+                        receptionDate: {
+                            gte: thirtyDaysAgo,
+                        },
                     },
                 },
             },
@@ -28,9 +30,11 @@ export class DashboardService {
         // Get total workings (last 30 days)
         const totalWorkings = await this.prisma.working.count({
             where: {
-                workingService: {
-                    receptionDate: {
-                        gte: thirtyDaysAgo,
+                workingSales: {
+                    some: {
+                        receptionDate: {
+                            gte: thirtyDaysAgo,
+                        },
                     },
                 },
             },
@@ -39,9 +43,11 @@ export class DashboardService {
         // Get financial summary (last 30 days)
         const financialSummary = await this.prisma.working.aggregate({
             where: {
-                workingService: {
-                    receptionDate: {
-                        gte: thirtyDaysAgo,
+                workingSales: {
+                    some: {
+                        receptionDate: {
+                            gte: thirtyDaysAgo,
+                        },
                     },
                 },
             },
@@ -55,9 +61,11 @@ export class DashboardService {
         // Get recent workings (last 5 from last 30 days)
         const recentWorkings = await this.prisma.working.findMany({
             where: {
-                workingService: {
-                    receptionDate: {
-                        gte: thirtyDaysAgo,
+                workingSales: {
+                    some: {
+                        receptionDate: {
+                            gte: thirtyDaysAgo,
+                        },
                     },
                 },
             },
@@ -67,10 +75,11 @@ export class DashboardService {
             },
             include: {
                 client: true,
-                workingService: {
+                workingSales: {
                     include: {
                         service: true,
-                    }
+                    },
+                    take: 1, // Get at least one sale to show service info
                 },
             },
         });
@@ -83,9 +92,11 @@ export class DashboardService {
                     select: {
                         workings: {
                             where: {
-                                workingService: {
-                                    receptionDate: {
-                                        gte: thirtyDaysAgo,
+                                workingSales: {
+                                    some: {
+                                        receptionDate: {
+                                            gte: thirtyDaysAgo,
+                                        },
                                     },
                                 },
                             },
@@ -101,9 +112,11 @@ export class DashboardService {
             where: {
                 workings: {
                     some: {
-                        workingService: {
-                            receptionDate: {
-                                gte: thirtyDaysAgo,
+                        workingSales: {
+                            some: {
+                                receptionDate: {
+                                    gte: thirtyDaysAgo,
+                                },
                             },
                         },
                     },
@@ -123,15 +136,18 @@ export class DashboardService {
                 totalSales: Number(financialSummary._sum.saleTotal || 0),
                 totalProfit: Number(financialSummary._sum.profitLoss || 0),
             },
-            recentWorkings: recentWorkings.map((w) => ({
-                id: w.id.toString(),
-                workingNumber: w.workingNumber,
-                state: w.state,
-                clientName: w.client?.name || 'N/A',
-                serviceName: w.workingService?.service?.name || 'N/A',
-                receptionDate: w.workingService?.receptionDate,
-                profitLoss: Number(w.profitLoss || 0),
-            })),
+            recentWorkings: recentWorkings.map((w) => {
+                const mainSale = w.workingSales[0];
+                return {
+                    id: w.id.toString(),
+                    workingNumber: w.workingNumber,
+                    state: w.state,
+                    clientName: w.client?.name || 'N/A',
+                    serviceName: mainSale?.service?.name || 'N/A',
+                    receptionDate: mainSale?.receptionDate,
+                    profitLoss: Number(w.profitLoss || 0),
+                };
+            }),
             topClients: topClients.map((c) => ({
                 id: c.id.toString(),
                 name: c.name,
