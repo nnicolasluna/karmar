@@ -125,64 +125,37 @@ export default function EditWorkingPage() {
                 state: workingData.state || '',
             });
 
-            // Prepare services list
+            // Load services list from workingSales array
             const allServices: ServiceSale[] = [];
 
-            // 1. Add Main Working Service as the first item
-            if (workingData.service) {
-                allServices.push({
-                    id: workingData.service.serviceId?.toString() || Math.random().toString(), // Use Service Catalog ID
-                    name: workingData.service.name || '',
-                    cost: workingData.service.cost || 0,
-                    description: workingData.service.description || '',
-                    weight: workingData.service.weight || 0,
-                    turn: workingData.service.turn || '',
-                    quantity: workingData.service.quantity || 1,
-                    brandContainer: workingData.service.brandContainer || '',
-                    receptionDate: workingData.service.receptionDate ? new Date(workingData.service.receptionDate).toISOString().split('T')[0] : '',
-                    operationDate: workingData.service.operationDate ? new Date(workingData.service.operationDate).toISOString().split('T')[0] : '',
-                    storage: workingData.service.storage || '',
-                    containerTypeId: workingData.service.containerTypeId?.toString() || '',
-                    chargeId: workingData.service.chargeId?.toString() || '',
-                    notes: workingData.service.notes || '',
-                    type: 'Service', // Main service is always type Service
-                    category: 'General',
-                    netValue: workingData.service.cost || 0, // Assuming cost is net value for main service
-                    iva: 0, // TODO: Handle IVA if stored
-                    grossValue: workingData.service.cost || 0,
-                    state: workingData.state || 'CREADO',
-                    saleNotes: workingData.service.notes || '',
-                });
-            }
-
-            // 2. Add existing sales
-            // 2. Add existing sales (excluding the initial sale which corresponds to the main service)
             if (workingData.workingSales && workingData.workingSales.length > 0) {
-                // Find the initial sale to link it to the main service
-                const initialSale = workingData.workingSales.find((s: any) => s.category === 'Initial');
-                
-                if (initialSale && allServices.length > 0) {
-                    // Link the initial sale ID to the main service (index 0)
-                    allServices[0].saleId = initialSale.id.toString();
-                }
+                workingData.workingSales.forEach((sale: any) => {
+                    // Get service ID from sale
+                    let serviceId = sale.serviceId?.toString();
+                    if (!serviceId && sale.service?.name) {
+                        const matchingService = servicesData.find((s: any) => s.name === sale.service.name);
+                        if (matchingService) {
+                            serviceId = matchingService.id.toString();
+                        }
+                    }
 
-                const sales: ServiceSale[] = workingData.workingSales
-                    .filter((sale: any) => sale.category !== 'Initial') // Exclude initial sale
-                    .map((sale: any) => ({
-                        id: sale.serviceId?.toString() || Math.random().toString(), // Service Catalog ID
-                        saleId: sale.id?.toString(), // WorkingSale ID
+                    const finalServiceId = serviceId || Math.random().toString();
+
+                    allServices.push({
+                        id: finalServiceId, // Service catalog ID
+                        saleId: sale.id?.toString(), // WorkingSale ID for updates
                         name: sale.service?.name || '',
-                        cost: 0,
+                        cost: Number(sale.netValue || 0),
                         description: sale.service?.description || '',
-                        weight: 0, 
-                        turn: '',
-                        quantity: 1,
-                        brandContainer: '',
-                        receptionDate: sale.saleOrderDate ? new Date(sale.saleOrderDate).toISOString().split('T')[0] : '',
-                        operationDate: '',
-                        storage: '',
-                        containerTypeId: '',
-                        chargeId: '',
+                        weight: Number(sale.weight || 0),
+                        turn: sale.turn || '',
+                        quantity: Number(sale.quantity || 1),
+                        brandContainer: sale.brandContainer || '',
+                        receptionDate: sale.receptionDate ? new Date(sale.receptionDate).toISOString().split('T')[0] : '',
+                        operationDate: sale.operationDate ? new Date(sale.operationDate).toISOString().split('T')[0] : '',
+                        storage: sale.storage || '',
+                        containerTypeId: sale.containerTypeId?.toString() || '',
+                        chargeId: sale.chargeId?.toString() || '',
                         notes: sale.notes || '',
                         type: sale.type || 'Service',
                         category: sale.category || 'General',
@@ -191,8 +164,8 @@ export default function EditWorkingPage() {
                         grossValue: Number(sale.grossValue || 0),
                         state: sale.state || 'CREADO',
                         saleNotes: sale.notes || '',
-                    }));
-                allServices.push(...sales);
+                    });
+                });
             }
             
             setServicesList(allServices);
@@ -212,7 +185,7 @@ export default function EditWorkingPage() {
         if (selectedService) {
             setCurrentService({
                 ...currentService,
-                id: selectedService.id,
+                id: selectedService.id.toString(), // Ensure string
                 name: selectedService.name,
                 description: selectedService.description || '',
                 cost: 0,
@@ -314,37 +287,69 @@ export default function EditWorkingPage() {
         setLoading(true);
 
         try {
+            // Use a local variable to get the most up-to-date list, including any auto-saved service
+            let finalServicesList = [...servicesList];
+
             // Auto-save pending service if form is being edited
             if (showServiceForm && currentService.name.trim() && currentService.netValue > 0) {
-                console.log('Auto-saving pending service before submit');
                 if (editingServiceIndex !== null) {
-                    const updated = [...servicesList];
-                    updated[editingServiceIndex] = {
+                    finalServicesList[editingServiceIndex] = {
                         ...currentService,
-                        saleId: updated[editingServiceIndex].saleId
+                        saleId: finalServicesList[editingServiceIndex].saleId
                     };
-                    setServicesList(updated);
                 } else {
-                    setServicesList([...servicesList, currentService]);
+                    finalServicesList.push(currentService);
                 }
+                // Update state for UI consistency
+                setServicesList(finalServicesList);
+
                 // Reset and hide form
                 resetServiceForm();
                 setShowServiceForm(false);
-                // Wait a tick for state to update
-                await new Promise(resolve => setTimeout(resolve, 100));
             }
 
-            // The first service is the Main Working Service
-            const mainServiceData = servicesList[0];
-            console.log('Services List:', servicesList);
-            console.log('Main Service Data:', mainServiceData);
-
-
-            if (!mainServiceData) {
-                toast.error('Debe haber al menos un servicio principal');
+            if (finalServicesList.length === 0) {
+                toast.error('Debe haber al menos un servicio');
                 setLoading(false);
                 return;
             }
+
+            // Build workingSales array from all services
+            const workingSales = finalServicesList.map((service) => {
+                // Validate Service ID
+                let serviceId = Number(service.id);
+                if (isNaN(serviceId) || serviceId <= 0) {
+                    const foundService = services.find(s => s.name === service.name);
+                    if (foundService) {
+                        serviceId = Number(foundService.id);
+                    } else {
+                        throw new Error(`Service ID inválido para: ${service.name}`);
+                    }
+                }
+
+                return {
+                    serviceId: serviceId,
+                    type: service.type || 'Service',
+                    category: service.category || 'General',
+                    netValue: Number(service.netValue || 0),
+                    iva: Number(service.iva || 0),
+                    grossValue: Number(service.grossValue || 0),
+                    state: service.state || 'CREADO',
+                    notes: service.notes || service.saleNotes || '',
+                    saleOrderDate: service.receptionDate || new Date().toISOString(),
+                    clientId: formData.clientId ? Number(formData.clientId) : undefined,
+                    // Operational fields
+                    weight: service.weight !== undefined && service.weight !== null ? Number(service.weight) : undefined,
+                    turn: service.turn || undefined,
+                    quantity: service.quantity ? Number(service.quantity) : undefined,
+                    brandContainer: service.brandContainer || undefined,
+                    receptionDate: service.receptionDate || undefined,
+                    operationDate: service.operationDate || undefined,
+                    storage: service.storage || undefined,
+                    containerTypeId: service.containerTypeId ? Number(service.containerTypeId) : undefined,
+                    chargeId: service.chargeId ? Number(service.chargeId) : undefined,
+                };
+            });
 
             const dataToSend = {
                 workingNumber: formData.workingNumber || undefined,
@@ -354,105 +359,16 @@ export default function EditWorkingPage() {
                 clientId: formData.clientId ? Number(formData.clientId) : undefined,
                 consigneeId: formData.consigneeId ? Number(formData.consigneeId) : undefined,
                 state: formData.state || undefined,
-                
-                // Nested WorkingService data from the first service in the list
-                workingService: {
-                    serviceId: Number(mainServiceData.id), // Catalog Service ID
-                    cost: Number(mainServiceData.netValue || mainServiceData.cost || 0),
-                    weight: mainServiceData.weight ? Number(mainServiceData.weight) : undefined,
-                    turn: mainServiceData.turn || undefined,
-                    quantity: mainServiceData.quantity || undefined,
-                    brandContainer: mainServiceData.brandContainer || undefined,
-                    receptionDate: mainServiceData.receptionDate || undefined,
-                    operationDate: mainServiceData.operationDate || undefined,
-                    storage: mainServiceData.storage || undefined,
-                    containerTypeId: mainServiceData.containerTypeId ? Number(mainServiceData.containerTypeId) : undefined,
-                    chargeId: mainServiceData.chargeId ? Number(mainServiceData.chargeId) : undefined,
-                    notes: mainServiceData.notes || undefined,
-                }
+                workingSales: workingSales, // Send all services as sales
             };
-
-            console.log('=== UPDATE PAYLOAD ===');
-            console.log('Full payload:', JSON.stringify(dataToSend, null, 2));
-            console.log('WorkingService:', dataToSend.workingService);
-            console.log('Total services in list:', servicesList.length);
-            console.log('Services to process (from index 1):', servicesList.slice(1));
 
             await workingsService.update(id, dataToSend);
 
-            // Update the Initial Sale corresponding to the main service if it exists
-            if (mainServiceData.saleId) {
-                const initialSalePayload = {
-                    serviceId: Number(mainServiceData.id),
-                    type: 'Service',
-                    category: 'Initial',
-                    netValue: Number(mainServiceData.netValue) || 0,
-                    grossValue: Number(mainServiceData.netValue) || 0,
-                    state: formData.state || 'CREADO',
-                    notes: mainServiceData.notes || `Servicio Inicial: ${mainServiceData.name}`,
-                    saleOrderDate: mainServiceData.receptionDate || new Date().toISOString(),
-                    clientId: formData.clientId ? Number(formData.clientId) : undefined,
-                };
-                console.log('Updating Initial Sale:', mainServiceData.saleId, initialSalePayload);
-                await workingsService.updateSale(mainServiceData.saleId, initialSalePayload);
-            }
-
-            let updatedCount = 0;
-            let createdCount = 0;
-
-            // Handle additional sales (create/update)
-            // Start from index 1, as index 0 is the main service handled above
-            for (let i = 1; i < servicesList.length; i++) {
-                const saleData = servicesList[i];
-                console.log(`Processing service ${i}:`, saleData);
-                
-                if (saleData.saleId) {
-                    // Update existing sale - don't send workingId or iva
-                    const updatePayload = {
-                        serviceId: Number(saleData.id),
-                        type: saleData.type,
-                        category: saleData.category,
-                        netValue: Number(saleData.netValue),
-                        grossValue: Number(saleData.grossValue),
-                        state: saleData.state,
-                        notes: saleData.saleNotes || `Servicio adicional: ${saleData.name}`,
-                        saleOrderDate: saleData.receptionDate || new Date().toISOString(),
-                        clientId: formData.clientId ? Number(formData.clientId) : undefined,
-                    };
-                    console.log('Updating sale:', saleData.saleId, updatePayload);
-                    await workingsService.updateSale(saleData.saleId, updatePayload);
-                    updatedCount++;
-                } else {
-                    // Create new sale - include workingId
-                    const createPayload = {
-                        workingId: Number(id),
-                        serviceId: Number(saleData.id),
-                        type: saleData.type,
-                        category: saleData.category,
-                        netValue: Number(saleData.netValue),
-                        iva: Number(saleData.iva),
-                        grossValue: Number(saleData.grossValue),
-                        state: saleData.state,
-                        notes: saleData.saleNotes || `Servicio adicional: ${saleData.name}`,
-                        saleOrderDate: saleData.receptionDate || new Date().toISOString(),
-                        clientId: formData.clientId ? Number(formData.clientId) : undefined,
-                    };
-                    console.log('Creating sale:', createPayload);
-                    await workingsService.createSale(createPayload);
-                    createdCount++;
-                }
-            }
-
-            // Handle deleted sales
-            if (deletedSales.length > 0) {
-                await Promise.all(deletedSales.map(id => workingsService.deleteSale(id)));
-            }
-
-            toast.success(`Working actualizado. Servicios: ${updatedCount} act, ${createdCount} nuevos, ${deletedSales.length} elim.`);
+            toast.success(`Working actualizado con ${workingSales.length} servicio(s)`);
             router.push('/workings');
         } catch (error: any) {
             console.error('Error:', error);
-            const errorMessage = error.response?.data?.message || 'Error al actualizar el working';
+            const errorMessage = error.response?.data?.message || error.message || 'Error al actualizar el working';
             toast.error(typeof errorMessage === 'string' ? errorMessage : 'Error al actualizar el working');
         } finally {
             setLoading(false);
@@ -591,74 +507,111 @@ export default function EditWorkingPage() {
                         
                         {/* Lista de servicios agregados */}
                         {servicesList.length > 0 && (
-                            <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-                                {servicesList.map((service, index) => (
-                                    <div
-                                        key={index}
-                                        className="group relative overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm transition-all hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
-                                    >
-                                        {/* Header del Card */}
-                                        <div className="flex items-start justify-between border-b border-gray-100 bg-gradient-to-r from-blue-50 to-transparent p-3 dark:border-gray-700 dark:from-blue-900/20">
-                                            <div className="flex-1">
-                                                <h4 className="font-medium text-gray-900 dark:text-white">
-                                                    {service.name}
-                                                </h4>
-                                                <span className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${service.type === 'Service'
-                                                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
-                                                        : service.type === 'Product'
-                                                            ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
-                                                            : 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300'
-                                                    }`}>
-                                                    {service.type === 'Service' ? 'Servicio' : service.type === 'Product' ? 'Producto' : 'Mixto'}
-                                                </span>
-                                            </div>
-                                            <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => editService(index)}
-                                                    className="rounded p-1.5 text-gray-500 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-400 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
-                                                    title="Editar"
-                                                >
-                                                    <HiPencil className="h-4 w-4" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => removeService(index)}
-                                                    className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600 dark:text-gray-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-                                                    title="Eliminar"
-                                                >
-                                                    <HiTrash className="h-4 w-4" />
-                                                </button>
-                                            </div>
-                                        </div>
+                            <div className="mb-4 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                                <div className="overflow-x-auto">
+                                    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                        <thead className="bg-gray-50 dark:bg-gray-700/50">
+                                            <tr>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Nombre
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Precio (Neto)
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Carga
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Contenedor
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Cantidad
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Peso
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Días
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Acciones
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                                            {servicesList.map((service, index) => {
+                                                // Calculate days difference
+                                                let days = '-';
+                                                if (service.operationDate && service.receptionDate) {
+                                                    const start = new Date(service.receptionDate);
+                                                    const end = new Date(service.operationDate);
+                                                    const diffTime = Math.abs(end.getTime() - start.getTime());
+                                                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                                                    days = diffDays.toString();
+                                                }
 
-                                        {/* Body del Card */}
-                                        <div className="space-y-3 p-4">
-                                            <div className="grid grid-cols-2 gap-3">
-                                                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-                                                        <HiCube className="h-4 w-4" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-xs text-gray-500 dark:text-gray-500">Cantidad</p>
-                                                        <p className="font-medium">{service.quantity}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400">
-                                                        <HiCurrencyDollar className="h-4 w-4" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-xs text-gray-500 dark:text-gray-500">Valor Neto</p>
-                                                        <p className="font-medium text-green-600 dark:text-green-400">
+                                                return (
+                                                    <tr key={index} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                                        <td className="whitespace-nowrap px-4 py-2">
+                                                            <div className="flex flex-col">
+                                                                <span className="text-sm font-medium text-gray-900 dark:text-white">
+                                                                    {service.name}
+                                                                </span>
+                                                                <span className={`mt-0.5 inline-flex w-fit items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${service.type === 'Service'
+                                                                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+                                                                        : service.type === 'Product'
+                                                                            ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
+                                                                            : 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300'
+                                                                    }`}>
+                                                                    {service.type === 'Service' ? 'Servicio' : service.type === 'Product' ? 'Producto' : 'Mixto'}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300 font-medium">
                                                             ${service.netValue}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                            {charges.find(c => c.id === service.chargeId)?.name || '-'}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                            {containerTypes.find(c => c.id === service.containerTypeId)?.name || '-'}
+                                                            {service.brandContainer && <span className="block text-xs text-gray-400">{service.brandContainer}</span>}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                            {service.quantity}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                            {service.weight ? `${service.weight} kg` : '-'}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                            {days}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-right text-sm font-medium">
+                                                            <div className="flex justify-end gap-2">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => editService(index)}
+                                                                    className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                                                                    title="Editar"
+                                                                >
+                                                                    <HiPencil className="h-4 w-4" />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => removeService(index)}
+                                                                    className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 transition-colors"
+                                                                    title="Eliminar"
+                                                                >
+                                                                    <HiTrash className="h-4 w-4" />
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         )}
 

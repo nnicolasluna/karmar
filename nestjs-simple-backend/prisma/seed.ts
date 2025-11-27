@@ -388,23 +388,6 @@ async function main() {
     });
 
 
-    const workingService = await prisma.workingService.create({
-        data: {
-            serviceId: createdServices[0].id,
-            cost: 2500,
-            weight: 25000,
-            turn: 'T-001',
-            quantity: 2,
-            brandContainer: 'MAERSK',
-            receptionDate: new Date('2024-11-05'),
-            operationDate: new Date('2024-11-08'),
-            storage: 'A-101',
-            containerTypeId: createdContainerTypes[0].id,
-            chargeId: createdCharges[0].id,
-            notes: 'Servicio operativo con todos los detalles',
-        },
-    });
-
     const working = await prisma.working.create({
         data: {
             workingNumber: 'WA0001',
@@ -412,7 +395,6 @@ async function main() {
             clientId: 1,
             consigneeId: 1,
             destiny: 'La Paz, Bolivia',
-            workingServiceId: workingService.id, // Relación con WorkingService
             blBooking: 'BL123456',
             purchaseTotal: 0,
             saleTotal: 0,
@@ -428,18 +410,29 @@ async function main() {
     await prisma.workingSale.create({
         data: {
             workingId: working.id,
-            serviceId: createdServices[0].id, // Relación con el catálogo de Servicios
-            type: 'Servicio',
-            category: 'Principal',
-            netValue: 3500,
-            iva: 455,
-            grossValue: 3955,
-            state: 'Facturado',
-            saleOrderDate: new Date('2024-11-08'),
+            serviceId: createdServices[0].id,
+            type: 'Service',
+            category: 'Initial',
+            netValue: 2500,
+            iva: 0,
+            grossValue: 2500,
+            state: 'CREADO',
+            notes: 'Servicio operativo con todos los detalles',
+            saleOrderDate: new Date('2024-11-05'),
             clientId: 1,
-            notes: 'Servicio completo de importación',
+            // Operational fields
+            weight: 25000,
+            turn: 'T-001',
+            quantity: 2,
+            brandContainer: 'MAERSK',
+            receptionDate: new Date('2024-11-05'),
+            operationDate: new Date('2024-11-08'),
+            storage: 'A-101',
+            containerTypeId: createdContainerTypes[0].id,
+            chargeId: createdCharges[0].id,
         },
     });
+
 
     // Actualizar totales del working
     const totalPurchases = await prisma.workingPurchase.aggregate({

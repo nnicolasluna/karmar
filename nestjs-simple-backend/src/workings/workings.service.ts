@@ -14,7 +14,7 @@ export class WorkingsService {
     constructor(private prisma: PrismaService) { }
 
     async create(createWorkingDto: CreateWorkingDto, userId: bigint) {
-        const { additionalData, workingService: workingServiceData, ...workingData } = createWorkingDto;
+        const { additionalData, workingSales = [], ...workingData } = createWorkingDto;
 
         // Create additional data if provided
         let additionalDataId = null;
@@ -38,28 +38,6 @@ export class WorkingsService {
             additionalDataId = created.id;
         }
 
-        // Create WorkingService if provided
-        let workingServiceId = null;
-        if (workingServiceData) {
-            const createdService = await this.prisma.workingService.create({
-                data: {
-                    serviceId: BigInt(workingServiceData.serviceId),
-                    cost: workingServiceData.cost,
-                    weight: workingServiceData.weight,
-                    turn: workingServiceData.turn,
-                    quantity: workingServiceData.quantity,
-                    brandContainer: workingServiceData.brandContainer,
-                    receptionDate: workingServiceData.receptionDate ? new Date(workingServiceData.receptionDate) : null,
-                    operationDate: workingServiceData.operationDate ? new Date(workingServiceData.operationDate) : null,
-                    storage: workingServiceData.storage,
-                    containerTypeId: workingServiceData.containerTypeId ? BigInt(workingServiceData.containerTypeId) : null,
-                    chargeId: workingServiceData.chargeId ? BigInt(workingServiceData.chargeId) : null,
-                    notes: workingServiceData.notes,
-                },
-            });
-            workingServiceId = createdService.id;
-        }
-
         // Prepare dates
         const data: any = { ...workingData };
         if (data.clientId) data.clientId = BigInt(data.clientId);
@@ -75,7 +53,6 @@ export class WorkingsService {
             data: {
                 ...data,
                 workingAdditionalDataId: additionalDataId,
-                workingServiceId: workingServiceId,
                 createUserId: userId,
                 purchaseTotal: 0,
                 saleTotal: 0,
@@ -84,25 +61,12 @@ export class WorkingsService {
             include: this.getIncludeOptions(),
         });
 
-        // Auto-create initial sale from service
-        if (working.workingService && working.workingService.serviceId) {
-            const service = await this.prisma.service.findUnique({
-                where: { id: working.workingService.serviceId },
-            });
-
-            if (service) {
+        // Create WorkingSales if provided
+        if (workingSales.length > 0) {
+            for (const saleData of workingSales) {
                 await this.createSale({
+                    ...saleData,
                     workingId: Number(working.id),
-                    serviceId: Number(service.id),
-                    type: 'Service',
-                    category: 'Initial',
-                    netValue: Number(working.workingService.cost || 0), // Use cost from WorkingService
-                    iva: 0,
-                    grossValue: Number(working.workingService.cost || 0),
-                    state: 'CREADO',
-                    notes: `Servicio Inicial: ${service.name}`,
-                    saleOrderDate: new Date().toISOString(),
-                    clientId: working.clientId ? Number(working.clientId) : undefined,
                 });
             }
         }
@@ -118,17 +82,17 @@ export class WorkingsService {
 
     async findAll(filters?: any) {
         const where: any = {};
-        const workingServiceWhere: any = {};
 
         if (filters?.clientId) where.clientId = BigInt(filters.clientId);
 
-        // Date filters (now on WorkingService)
+        // Date filters (now on WorkingSale - filter workings that have at least one sale matching criteria)
+        const workingSaleWhere: any = {};
         if (filters?.startDate) {
-            workingServiceWhere.operationDate = { gte: new Date(filters.startDate) };
+            workingSaleWhere.operationDate = { gte: new Date(filters.startDate) };
         }
         if (filters?.endDate) {
-            workingServiceWhere.operationDate = {
-                ...workingServiceWhere.operationDate,
+            workingSaleWhere.operationDate = {
+                ...workingSaleWhere.operationDate,
                 lte: new Date(filters.endDate),
             };
         }
@@ -137,14 +101,16 @@ export class WorkingsService {
             const nextDate = new Date(date);
             nextDate.setDate(date.getDate() + 1);
 
-            workingServiceWhere.receptionDate = {
+            workingSaleWhere.receptionDate = {
                 gte: date,
                 lt: nextDate,
             };
         }
 
-        if (Object.keys(workingServiceWhere).length > 0) {
-            where.workingService = workingServiceWhere;
+        if (Object.keys(workingSaleWhere).length > 0) {
+            where.workingSales = {
+                some: workingSaleWhere,
+            };
         }
 
         // Text filters (partial match)
@@ -166,7 +132,7 @@ export class WorkingsService {
         const workings = await this.prisma.working.findMany({
             where,
             include: this.getIncludeOptions(),
-            orderBy: [{ workingService: { operationDate: 'desc' } }, { id: 'desc' }],
+            orderBy: [{ id: 'desc' }],
         });
 
         return workings.map((w) => this.formatWorking(w));
@@ -206,52 +172,32 @@ export class WorkingsService {
     async update(id: bigint, updateWorkingDto: UpdateWorkingDto) {
         const existingWorking = await this.prisma.working.findUnique({
             where: { id },
-            include: { workingService: true },
         });
 
         if (!existingWorking) {
             throw new NotFoundException(`Working with ID ${id} not found`);
         }
 
-        const { workingService: workingServiceData, ...workingData } = updateWorkingDto;
+        const { workingSales, ...workingData } = updateWorkingDto;
 
         const data: any = { ...workingData };
         if (data.clientId) data.clientId = BigInt(data.clientId);
         if (data.consigneeId) data.consigneeId = BigInt(data.consigneeId);
         if (data.invoiceId) data.invoiceId = BigInt(data.invoiceId);
 
-        // Update WorkingService if provided
-        if (workingServiceData) {
-            const serviceUpdateData: any = {
-                cost: workingServiceData.cost,
-                weight: workingServiceData.weight,
-                turn: workingServiceData.turn,
-                quantity: workingServiceData.quantity,
-                brandContainer: workingServiceData.brandContainer,
-                receptionDate: workingServiceData.receptionDate ? new Date(workingServiceData.receptionDate) : undefined,
-                operationDate: workingServiceData.operationDate ? new Date(workingServiceData.operationDate) : undefined,
-                storage: workingServiceData.storage,
-                notes: workingServiceData.notes,
-            };
+        // Update WorkingSales if provided (replace all)
+        if (workingSales && workingSales.length > 0) {
+            // Delete existing sales
+            await this.prisma.workingSale.deleteMany({
+                where: { workingId: id },
+            });
 
-            if (workingServiceData.serviceId) serviceUpdateData.serviceId = BigInt(workingServiceData.serviceId);
-            if (workingServiceData.containerTypeId) serviceUpdateData.containerTypeId = BigInt(workingServiceData.containerTypeId);
-            if (workingServiceData.chargeId) serviceUpdateData.chargeId = BigInt(workingServiceData.chargeId);
-
-            if (existingWorking.workingServiceId) {
-                await this.prisma.workingService.update({
-                    where: { id: existingWorking.workingServiceId },
-                    data: serviceUpdateData,
+            // Create new sales
+            for (const saleData of workingSales) {
+                await this.createSale({
+                    ...saleData,
+                    workingId: Number(id),
                 });
-            } else {
-                // Create if not exists (shouldn't happen normally but good for safety)
-                const createdService = await this.prisma.workingService.create({
-                    data: {
-                        ...serviceUpdateData,
-                        serviceId: serviceUpdateData.serviceId || BigInt(0), // Fallback or error
-                    }
-                });
-                data.workingServiceId = createdService.id;
             }
         }
 
@@ -296,7 +242,6 @@ export class WorkingsService {
             where: { id },
             include: { 
                 workingAdditionalData: true,
-                workingService: true,
             },
         });
 
@@ -320,20 +265,6 @@ export class WorkingsService {
             additionalDataId = createdAdditional.id;
         }
 
-        // Clone WorkingService
-        let newWorkingServiceId = null;
-        if (existingWorking.workingService) {
-            const { id, ...serviceData } = existingWorking.workingService;
-            const newService = await this.prisma.workingService.create({
-                data: {
-                    ...serviceData,
-                    receptionDate: new Date(),
-                    operationDate: null,
-                }
-            });
-            newWorkingServiceId = newService.id;
-        }
-
         // Create new working
         const {
             id: _,
@@ -346,8 +277,6 @@ export class WorkingsService {
             invoiceId,
             state,
             workingNumber,
-            workingServiceId,
-            workingService,
             ...workingData
         } = existingWorking;
 
@@ -357,7 +286,6 @@ export class WorkingsService {
                 workingNumber: await this.generateWorkingNumber(),
                 state: 'CREADO',
                 workingAdditionalDataId: additionalDataId,
-                workingServiceId: newWorkingServiceId,
                 createUserId: userId,
                 purchaseTotal: 0,
                 saleTotal: 0,
@@ -366,36 +294,9 @@ export class WorkingsService {
             include: this.getIncludeOptions(),
         });
 
-        // Add initial sale if service exists
-        if (newWorking.workingService && newWorking.workingService.serviceId) {
-            const service = await this.prisma.service.findUnique({
-                where: { id: newWorking.workingService.serviceId },
-            });
+        // Note: WorkingSales are NOT duplicated - user will need to add services manually
 
-            if (service) {
-                await this.createSale({
-                    workingId: Number(newWorking.id),
-                    serviceId: Number(service.id),
-                    type: 'Service',
-                    category: 'Initial',
-                    netValue: Number(newWorking.workingService.cost || 0),
-                    iva: 0,
-                    grossValue: Number(newWorking.workingService.cost || 0),
-                    state: 'CREADO',
-                    notes: `Servicio Inicial: ${service.name}`,
-                    saleOrderDate: new Date().toISOString(),
-                    clientId: newWorking.clientId ? Number(newWorking.clientId) : undefined,
-                });
-            }
-        }
-
-        // Fetch updated to return with totals
-        const updatedWorking = await this.prisma.working.findUnique({
-            where: { id: newWorking.id },
-            include: this.getIncludeOptions(),
-        });
-
-        return this.formatWorking(updatedWorking);
+        return this.formatWorking(newWorking);
     }
 
     async remove(id: bigint) {
@@ -516,12 +417,19 @@ export class WorkingsService {
         if (data.workingId) data.workingId = BigInt(data.workingId);
         if (data.serviceId) data.serviceId = BigInt(data.serviceId);
         if (data.clientId) data.clientId = BigInt(data.clientId);
+        if (data.containerTypeId) data.containerTypeId = BigInt(data.containerTypeId);
+        if (data.chargeId) data.chargeId = BigInt(data.chargeId);
         if (data.saleOrderDate) data.saleOrderDate = new Date(data.saleOrderDate);
+        if (data.receptionDate) data.receptionDate = new Date(data.receptionDate);
+        if (data.operationDate) data.operationDate = new Date(data.operationDate);
 
         const sale = await this.prisma.workingSale.create({
             data,
             include: {
                 service: true,
+                client: true,
+                containerType: true,
+                charge: true,
             },
         });
 
@@ -537,13 +445,20 @@ export class WorkingsService {
         const data: any = { ...updateDto };
         if (data.serviceId) data.serviceId = BigInt(data.serviceId);
         if (data.clientId) data.clientId = BigInt(data.clientId);
+        if (data.containerTypeId) data.containerTypeId = BigInt(data.containerTypeId);
+        if (data.chargeId) data.chargeId = BigInt(data.chargeId);
         if (data.saleOrderDate) data.saleOrderDate = new Date(data.saleOrderDate);
+        if (data.receptionDate) data.receptionDate = new Date(data.receptionDate);
+        if (data.operationDate) data.operationDate = new Date(data.operationDate);
 
         const sale = await this.prisma.workingSale.update({
             where: { id },
             data,
             include: {
                 service: true,
+                client: true,
+                containerType: true,
+                charge: true,
             },
         });
 
@@ -580,15 +495,26 @@ export class WorkingsService {
         return {
             client: true,
             consignee: true,
-            workingService: {
-                include: {
-                    service: true,
-                    containerType: true,
-                    charge: true,
-                }
-            },
             invoice: true,
             workingAdditionalData: true,
+            workingPurchases: {
+                include: {
+                    product: {
+                        include: {
+                            provider: true,
+                        },
+                    },
+                    client: true,
+                },
+            },
+            workingSales: {
+                include: {
+                    service: true,
+                    client: true,
+                    containerType: true,
+                    charge: true,
+                },
+            },
             createUser: {
                 select: {
                     id: true,
@@ -600,48 +526,6 @@ export class WorkingsService {
     }
 
     private formatWorking(working: any) {
-        // Flatten workingService into service for frontend compatibility
-        const workingService = working.workingService;
-        const service = workingService ? {
-            id: workingService.id.toString(),
-            serviceId: workingService.serviceId?.toString(),
-            containerTypeId: workingService.containerTypeId?.toString(),
-            chargeId: workingService.chargeId?.toString(),
-            // Operational fields
-            cost: workingService.cost,
-            weight: workingService.weight,
-            turn: workingService.turn,
-            quantity: workingService.quantity,
-            brandContainer: workingService.brandContainer,
-            receptionDate: workingService.receptionDate,
-            operationDate: workingService.operationDate,
-            storage: workingService.storage,
-            notes: workingService.notes,
-            // Include catalog data with properly formatted service ID
-            name: workingService.service?.name,
-            description: workingService.service?.description,
-            service: workingService.service ? {
-                id: workingService.service.id.toString(),
-                name: workingService.service.name,
-                description: workingService.service.description,
-            } : null,
-            // Nested objects
-            containerType: workingService.containerType ? { 
-                id: workingService.containerType.id.toString(),
-                name: workingService.containerType.name,
-                description: workingService.containerType.description,
-                material: workingService.containerType.material,
-                dimensions: workingService.containerType.dimensions,
-                notes: workingService.containerType.notes,
-            } : null,
-            charge: workingService.charge ? { 
-                id: workingService.charge.id.toString(),
-                name: workingService.charge.name,
-                description: workingService.charge.description,
-                notes: workingService.charge.notes,
-            } : null,
-        } : null;
-
         return {
             id: working.id.toString(),
             workingNumber: working.workingNumber,
@@ -649,7 +533,6 @@ export class WorkingsService {
             clientId: working.clientId?.toString(),
             consigneeId: working.consigneeId?.toString(),
             destiny: working.destiny,
-            workingServiceId: working.workingServiceId?.toString(),
             blBooking: working.blBooking,
             state: working.state,
             purchaseTotal: working.purchaseTotal,
@@ -679,7 +562,6 @@ export class WorkingsService {
                     notes: working.consignee.notes,
                 }
                 : null,
-            service: service, // Mapped from workingService
             invoice: working.invoice
                 ? { 
                     id: working.invoice.id.toString(),
@@ -751,14 +633,29 @@ export class WorkingsService {
             workingId: sale.workingId?.toString(),
             serviceId: sale.serviceId?.toString(),
             clientId: sale.clientId?.toString(),
+            containerTypeId: sale.containerTypeId?.toString(),
+            chargeId: sale.chargeId?.toString(),
             service: sale.service
                 ? {
                     ...sale.service,
                     id: sale.service.id.toString(),
+                    chargeId: sale.service.chargeId?.toString(),
                 }
                 : null,
             client: sale.client
                 ? { ...sale.client, id: sale.client.id.toString() }
+                : null,
+            containerType: sale.containerType
+                ? {
+                    ...sale.containerType,
+                    id: sale.containerType.id.toString(),
+                }
+                : null,
+            charge: sale.charge
+                ? {
+                    ...sale.charge,
+                    id: sale.charge.id.toString(),
+                }
                 : null,
         };
     }

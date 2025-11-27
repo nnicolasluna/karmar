@@ -209,24 +209,25 @@ export default function NewWorkingPage() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
+        // Use a local variable to get the most up-to-date list, including any auto-saved service
+        let finalServicesList = [...servicesList];
+
         // Auto-save pending service if form is being edited
         if (showServiceForm && currentService.name.trim() && currentService.netValue > 0) {
-            console.log('Auto-saving pending service before submit');
             if (editingServiceIndex !== null) {
-                const updated = [...servicesList];
-                updated[editingServiceIndex] = currentService;
-                setServicesList(updated);
+                finalServicesList[editingServiceIndex] = currentService;
             } else {
-                setServicesList([...servicesList, currentService]);
+                finalServicesList.push(currentService);
             }
+            // Update state for UI consistency (though we use finalServicesList for submission)
+            setServicesList(finalServicesList);
+            
             // Reset and hide form
             resetServiceForm();
             setShowServiceForm(false);
-            // Wait a tick for state to update
-            await new Promise(resolve => setTimeout(resolve, 100));
         }
 
-        if (servicesList.length === 0) {
+        if (finalServicesList.length === 0) {
             toast.error('Debe agregar al menos un servicio');
             return;
         }
@@ -234,8 +235,42 @@ export default function NewWorkingPage() {
         setLoading(true);
 
         try {
-            // The first service is the Main Working Service
-            const mainServiceData = servicesList[0];
+            // Build workingSales array from all services
+            const workingSales = finalServicesList.map((service) => {
+                // Validate Service ID
+                let serviceId = Number(service.id);
+                if (isNaN(serviceId) || serviceId <= 0) {
+                    const foundService = services.find(s => s.name === service.name);
+                    if (foundService) {
+                        serviceId = Number(foundService.id);
+                    } else {
+                        throw new Error(`Service ID inválido para: ${service.name}`);
+                    }
+                }
+
+                return {
+                    serviceId: serviceId,
+                    type: service.type || 'Service',
+                    category: service.category || 'General',
+                    netValue: Number(service.netValue || 0),
+                    iva: Number(service.iva || 0),
+                    grossValue: Number(service.grossValue || 0),
+                    state: service.state || 'CREADO',
+                    notes: service.notes || service.saleNotes || '',
+                    saleOrderDate: service.receptionDate || new Date().toISOString(),
+                    clientId: formData.clientId ? Number(formData.clientId) : undefined,
+                    // Operational fields
+                    weight: service.weight !== undefined && service.weight !== null ? Number(service.weight) : undefined,
+                    turn: service.turn || undefined,
+                    quantity: service.quantity ? Number(service.quantity) : undefined,
+                    brandContainer: service.brandContainer || undefined,
+                    receptionDate: service.receptionDate || undefined,
+                    operationDate: service.operationDate || undefined,
+                    storage: service.storage || undefined,
+                    containerTypeId: service.containerTypeId ? Number(service.containerTypeId) : undefined,
+                    chargeId: service.chargeId ? Number(service.chargeId) : undefined,
+                };
+            });
 
             // Construct payload for Working creation
             const workingPayload: any = {
@@ -246,50 +281,16 @@ export default function NewWorkingPage() {
                 destiny: formData.destiny || undefined,
                 blBooking: formData.blBooking || undefined,
                 state: formData.state || 'CREADO',
-                
-                // Nested WorkingService data
-                workingService: {
-                    serviceId: Number(mainServiceData.id), // Catalog Service ID
-                    cost: mainServiceData.cost || mainServiceData.netValue,
-                    weight: mainServiceData.weight || undefined,
-                    turn: mainServiceData.turn || undefined,
-                    quantity: mainServiceData.quantity || undefined,
-                    brandContainer: mainServiceData.brandContainer || undefined,
-                    receptionDate: mainServiceData.receptionDate || undefined,
-                    operationDate: mainServiceData.operationDate || undefined,
-                    storage: mainServiceData.storage || undefined,
-                    containerTypeId: mainServiceData.containerTypeId ? Number(mainServiceData.containerTypeId) : undefined,
-                    chargeId: mainServiceData.chargeId ? Number(mainServiceData.chargeId) : undefined,
-                    notes: mainServiceData.notes || undefined,
-                }
+                workingSales: workingSales, // Send all services as sales
             };
 
-            const createdWorking = await workingsService.create(workingPayload);
+            await workingsService.create(workingPayload);
 
-            // Create additional sales for other services (index 1+)
-            for (let i = 1; i < servicesList.length; i++) {
-                const saleData = servicesList[i];
-
-                await workingsService.createSale({
-                    workingId: Number(createdWorking.id),
-                    serviceId: Number(saleData.id), // Catalog Service ID
-                    type: saleData.type,
-                    category: saleData.category,
-                    netValue: saleData.netValue,
-                    iva: saleData.iva,
-                    grossValue: saleData.grossValue,
-                    state: saleData.state,
-                    notes: saleData.saleNotes || `Servicio adicional: ${saleData.name}`,
-                    saleOrderDate: saleData.receptionDate || new Date().toISOString(),
-                    clientId: formData.clientId ? Number(formData.clientId) : undefined,
-                });
-            }
-
-            toast.success('Working creado exitosamente');
+            toast.success(`Working creado con ${workingSales.length} servicio(s)`);
             router.push('/workings');
         } catch (error: any) {
             console.error('Error:', error);
-            const errorMessage = error.response?.data?.message || 'Error al crear el working';
+            const errorMessage = error.response?.data?.message || error.message || 'Error al crear el working';
             toast.error(typeof errorMessage === 'string' ? errorMessage : 'Error al crear el working');
         } finally {
             setLoading(false);
@@ -414,102 +415,111 @@ export default function NewWorkingPage() {
 
                         {/* Lista de servicios agregados */}
                         {servicesList.length > 0 && (
-                            <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                                {servicesList.map((service, index) => (
-                                    <div
-                                        key={service.id}
-                                        className="group relative overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-all hover:border-blue-300 hover:shadow-md dark:border-gray-700 dark:bg-gray-800 dark:hover:border-blue-700"
-                                    >
-                                        {/* Header del Card */}
-                                        <div className="border-b border-gray-100 bg-gray-50/50 px-4 py-3 dark:border-gray-700 dark:bg-gray-800/50">
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div>
-                                                    <h4 className="font-semibold text-gray-900 dark:text-white">
-                                                        {service.name}
-                                                    </h4>
-                                                    <span className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${service.type === 'Service'
-                                                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
-                                                            : service.type === 'Product'
-                                                                ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
-                                                                : 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300'
-                                                        }`}>
-                                                        {service.type === 'Service' ? 'Servicio' : service.type === 'Product' ? 'Producto' : 'Mixto'}
-                                                    </span>
-                                                </div>
-                                                <div className="flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => editService(index)}
-                                                        className="rounded p-1.5 text-gray-500 hover:bg-blue-50 hover:text-blue-600 dark:text-gray-400 dark:hover:bg-blue-900/20 dark:hover:text-blue-400"
-                                                        title="Editar"
-                                                    >
-                                                        <HiPencil className="h-4 w-4" />
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => removeService(index)}
-                                                        className="rounded p-1.5 text-gray-500 hover:bg-red-50 hover:text-red-600 dark:text-gray-400 dark:hover:bg-red-900/20 dark:hover:text-red-400"
-                                                        title="Eliminar"
-                                                    >
-                                                        <HiTrash className="h-4 w-4" />
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        </div>
+                            <div className="mb-8 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
+                                <div className="overflow-x-auto">
+                                    <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+                                        <thead className="bg-gray-50 dark:bg-gray-700/50">
+                                            <tr>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Nombre
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Precio (Neto)
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Carga
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Contenedor
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Cantidad
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Peso
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Días
+                                                </th>
+                                                <th scope="col" className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                                                    Acciones
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-gray-200 bg-white dark:divide-gray-700 dark:bg-gray-800">
+                                            {servicesList.map((service, index) => {
+                                                // Calculate days difference
+                                                let days = '-';
+                                                if (service.operationDate && service.receptionDate) {
+                                                    const start = new Date(service.receptionDate);
+                                                    const end = new Date(service.operationDate);
+                                                    const diffTime = Math.abs(end.getTime() - start.getTime());
+                                                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                                                    days = diffDays.toString();
+                                                }
 
-                                        {/* Body del Card */}
-                                        <div className="space-y-3 p-4">
-                                            <div className="grid grid-cols-2 gap-3">
-                                                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-                                                        <HiCube className="h-4 w-4" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-xs text-gray-500 dark:text-gray-500">Cantidad</p>
-                                                        <p className="font-medium">{service.quantity}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-                                                        <HiScale className="h-4 w-4" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-xs text-gray-500 dark:text-gray-500">Peso</p>
-                                                        <p className="font-medium">{service.weight} kg</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
-                                                        <HiClock className="h-4 w-4" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-xs text-gray-500 dark:text-gray-500">Turno</p>
-                                                        <p className="font-medium">{service.turn || '-'}</p>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400">
-                                                        <HiCurrencyDollar className="h-4 w-4" />
-                                                    </div>
-                                                    <div>
-                                                        <p className="text-xs text-gray-500 dark:text-gray-500">Valor Neto</p>
-                                                        <p className="font-medium text-green-600 dark:text-green-400">
+                                                return (
+                                                    <tr key={service.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                                                        <td className="whitespace-nowrap px-4 py-2">
+                                                            <div className="flex flex-col">
+                                                                <span className="text-sm font-medium text-gray-900 dark:text-white">
+                                                                    {service.name}
+                                                                </span>
+                                                                <span className={`mt-0.5 inline-flex w-fit items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${service.type === 'Service'
+                                                                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300'
+                                                                        : service.type === 'Product'
+                                                                            ? 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300'
+                                                                            : 'bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-300'
+                                                                    }`}>
+                                                                    {service.type === 'Service' ? 'Servicio' : service.type === 'Product' ? 'Producto' : 'Mixto'}
+                                                                </span>
+                                                            </div>
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300 font-medium">
                                                             ${service.netValue}
-                                                        </p>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            {(service.containerTypeId || service.brandContainer) && (
-                                                <div className="mt-3 rounded-lg bg-gray-50 p-2 text-xs text-gray-600 dark:bg-gray-700/50 dark:text-gray-400">
-                                                    <span className="font-medium">Contenedor:</span>{' '}
-                                                    {containerTypes.find(c => c.id === service.containerTypeId)?.name || 'N/A'}
-                                                    {service.brandContainer && ` - ${service.brandContainer}`}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                ))}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                            {charges.find(c => c.id === service.chargeId)?.name || '-'}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                            {containerTypes.find(c => c.id === service.containerTypeId)?.name || '-'}
+                                                            {service.brandContainer && <span className="block text-xs text-gray-400">{service.brandContainer}</span>}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                            {service.quantity}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                            {service.weight ? `${service.weight} kg` : '-'}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-sm text-gray-600 dark:text-gray-300">
+                                                            {days}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-2 text-right text-sm font-medium">
+                                                            <div className="flex justify-end gap-2">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => editService(index)}
+                                                                    className="text-blue-600 hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                                                                    title="Editar"
+                                                                >
+                                                                    <HiPencil className="h-4 w-4" />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => removeService(index)}
+                                                                    className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300 transition-colors"
+                                                                    title="Eliminar"
+                                                                >
+                                                                    <HiTrash className="h-4 w-4" />
+                                                                </button>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                );
+                                            })}
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         )}
 
