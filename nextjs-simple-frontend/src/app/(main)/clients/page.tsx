@@ -5,10 +5,12 @@ import { HiPlus, HiPencil, HiTrash, HiSearch } from 'react-icons/hi';
 import { Modal } from '@/components/ui/Modal';
 import { clientsService, type Client } from '@/services/clients.service';
 import { toast } from 'sonner';
+import { usePermissions } from '@/hooks/usePermissions';
 
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 export default function ClientsPage() {
+    const { canCreate, canUpdate, canDelete } = usePermissions();
     const [clients, setClients] = useState<Client[]>([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
@@ -118,13 +120,15 @@ export default function ClientsPage() {
                 <h1 className="text-2xl font-bold text-gray-900 dark:text-white lg:text-3xl">
                     Clientes
                 </h1>
-                <button
-                    onClick={() => openModal()}
-                    className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
-                >
-                    <HiPlus className="h-5 w-5" />
-                    <span>Nuevo Cliente</span>
-                </button>
+                {canCreate('clients') && (
+                    <button
+                        onClick={() => openModal()}
+                        className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+                    >
+                        <HiPlus className="h-5 w-5" />
+                        <span>Nuevo Cliente</span>
+                    </button>
+                )}
             </div>
 
             <div className="relative">
@@ -174,20 +178,24 @@ export default function ClientsPage() {
                                     </td>
                                     <td className="px-4 py-3 text-right">
                                         <div className="flex justify-end gap-2">
-                                            <button
-                                                onClick={() => openModal(client)}
-                                                className="rounded p-1 text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                                                title="Editar"
-                                            >
-                                                <HiPencil className="h-5 w-5" />
-                                            </button>
-                                            <button
-                                                onClick={() => handleDelete(client.id)}
-                                                className="rounded p-1 text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20"
-                                                title="Eliminar"
-                                            >
-                                                <HiTrash className="h-5 w-5" />
-                                            </button>
+                                            {canUpdate('clients') && (
+                                                <button
+                                                    onClick={() => openModal(client)}
+                                                    className="rounded p-1 text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                                    title="Editar"
+                                                >
+                                                    <HiPencil className="h-5 w-5" />
+                                                </button>
+                                            )}
+                                            {canDelete('clients') && (
+                                                <button
+                                                    onClick={() => handleDelete(client.id)}
+                                                    className="rounded p-1 text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20"
+                                                    title="Eliminar"
+                                                >
+                                                    <HiTrash className="h-5 w-5" />
+                                                </button>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>

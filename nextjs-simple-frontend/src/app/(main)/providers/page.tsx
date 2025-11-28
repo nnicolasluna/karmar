@@ -6,10 +6,12 @@ import { Modal } from '@/components/ui/Modal';
 import ProviderProductsModal from '@/components/providers/ProviderProductsModal';
 import { providersService, type Provider } from '@/services/providers.service';
 import { toast } from 'sonner';
+import { usePermissions } from '@/hooks/usePermissions';
 
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 export default function ProvidersPage() {
+    const { canCreate, canUpdate, canDelete } = usePermissions();
     const [providers, setProviders] = useState<Provider[]>([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
@@ -125,13 +127,15 @@ export default function ProvidersPage() {
                 <h1 className="text-2xl font-bold text-gray-900 dark:text-white lg:text-3xl">
                     Proveedores
                 </h1>
-                <button
-                    onClick={() => openModal()}
-                    className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
-                >
-                    <HiPlus className="h-5 w-5" />
-                    <span>Nuevo Proveedor</span>
-                </button>
+                {canCreate('providers') && (
+                    <button
+                        onClick={() => openModal()}
+                        className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+                    >
+                        <HiPlus className="h-5 w-5" />
+                        <span>Nuevo Proveedor</span>
+                    </button>
+                )}
             </div>
 
             {/* Search */}
@@ -190,20 +194,24 @@ export default function ProvidersPage() {
                                             >
                                                 <HiCube className="h-5 w-5" />
                                             </button>
-                                            <button
-                                                onClick={() => openModal(provider)}
-                                                className="rounded p-1 text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                                                title="Editar"
-                                            >
-                                                <HiPencil className="h-5 w-5" />
-                                            </button>
-                                            <button
-                                                onClick={() => handleDelete(provider.id)}
-                                                className="rounded p-1 text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20"
-                                                title="Eliminar"
-                                            >
-                                                <HiTrash className="h-5 w-5" />
-                                            </button>
+                                            {canUpdate('providers') && (
+                                                <button
+                                                    onClick={() => openModal(provider)}
+                                                    className="rounded p-1 text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                                    title="Editar"
+                                                >
+                                                    <HiPencil className="h-5 w-5" />
+                                                </button>
+                                            )}
+                                            {canDelete('providers') && (
+                                                <button
+                                                    onClick={() => handleDelete(provider.id)}
+                                                    className="rounded p-1 text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20"
+                                                    title="Eliminar"
+                                                >
+                                                    <HiTrash className="h-5 w-5" />
+                                                </button>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>

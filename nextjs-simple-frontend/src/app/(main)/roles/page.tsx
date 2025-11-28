@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { HiPlus, HiPencil, HiTrash, HiShieldCheck } from 'react-icons/hi';
+import { HiPlus, HiPencil, HiTrash, HiShieldCheck, HiCheck, HiX, HiChevronDown, HiChevronRight } from 'react-icons/hi';
 import { Modal } from '@/components/ui/Modal';
 import { rolesService } from '@/services/roles.service';
 
@@ -18,6 +18,121 @@ interface Role {
     };
 }
 
+interface PermissionDef {
+    key: string;
+    label: string;
+    description?: string;
+}
+
+interface ModuleDef {
+    id: string;
+    label: string;
+    permissions: PermissionDef[];
+}
+
+const MODULES: ModuleDef[] = [
+    {
+        id: 'dashboard',
+        label: 'Dashboard',
+        permissions: [
+            { key: 'view', label: 'Acceso al Dashboard', description: 'Ver el panel principal' },
+            { key: 'view_financial', label: 'Ver Datos Financieros', description: 'Ver totales de ventas, compras y utilidad' },
+        ]
+    },
+    {
+        id: 'workings',
+        label: 'Workings (Expedientes)',
+        permissions: [
+            { key: 'view', label: 'Ver Lista', description: 'Ver listado de workings' },
+            { key: 'create', label: 'Crear', description: 'Crear nuevos workings' },
+            { key: 'update', label: 'Editar', description: 'Modificar workings existentes' },
+            { key: 'delete', label: 'Eliminar', description: 'Eliminar workings' },
+            { key: 'view_financial', label: 'Ver Costos/Utilidad', description: 'Ver información financiera detallada' },
+            { key: 'export', label: 'Exportar', description: 'Exportar a Excel/PDF' },
+        ]
+    },
+    {
+        id: 'users',
+        label: 'Usuarios',
+        permissions: [
+            { key: 'view', label: 'Ver Lista' },
+            { key: 'create', label: 'Crear' },
+            { key: 'update', label: 'Editar' },
+            { key: 'delete', label: 'Eliminar' },
+        ]
+    },
+    {
+        id: 'roles',
+        label: 'Roles y Permisos',
+        permissions: [
+            { key: 'view', label: 'Ver Lista' },
+            { key: 'create', label: 'Crear' },
+            { key: 'update', label: 'Editar' },
+            { key: 'delete', label: 'Eliminar' },
+        ]
+    },
+    {
+        id: 'clients',
+        label: 'Clientes',
+        permissions: [
+            { key: 'view', label: 'Ver Lista' },
+            { key: 'create', label: 'Crear' },
+            { key: 'update', label: 'Editar' },
+            { key: 'delete', label: 'Eliminar' },
+        ]
+    },
+    {
+        id: 'providers',
+        label: 'Proveedores',
+        permissions: [
+            { key: 'view', label: 'Ver Lista' },
+            { key: 'create', label: 'Crear' },
+            { key: 'update', label: 'Editar' },
+            { key: 'delete', label: 'Eliminar' },
+        ]
+    },
+    {
+        id: 'consignees',
+        label: 'Consignatarios',
+        permissions: [
+            { key: 'view', label: 'Ver Lista' },
+            { key: 'create', label: 'Crear' },
+            { key: 'update', label: 'Editar' },
+            { key: 'delete', label: 'Eliminar' },
+        ]
+    },
+    {
+        id: 'containers',
+        label: 'Tipos de Contenedor',
+        permissions: [
+            { key: 'view', label: 'Ver Lista' },
+            { key: 'create', label: 'Crear' },
+            { key: 'update', label: 'Editar' },
+            { key: 'delete', label: 'Eliminar' },
+        ]
+    },
+    {
+        id: 'charges',
+        label: 'Cargas',
+        permissions: [
+            { key: 'view', label: 'Ver Lista' },
+            { key: 'create', label: 'Crear' },
+            { key: 'update', label: 'Editar' },
+            { key: 'delete', label: 'Eliminar' },
+        ]
+    },
+    {
+        id: 'services',
+        label: 'Servicios',
+        permissions: [
+            { key: 'view', label: 'Ver Lista' },
+            { key: 'create', label: 'Crear' },
+            { key: 'update', label: 'Editar' },
+            { key: 'delete', label: 'Eliminar' },
+        ]
+    },
+];
+
 export default function RolesPage() {
     const [roles, setRoles] = useState<Role[]>([]);
     const [loading, setLoading] = useState(true);
@@ -31,14 +146,6 @@ export default function RolesPage() {
         accessPrivileges: [] as string[],
         actions: [] as string[],
     });
-
-    // Available permissions (mocked for now, could be dynamic)
-    const availablePrivileges = [
-        'dashboard', 'users', 'roles', 'clients', 'providers',
-        'workings', 'consignees', 'containers', 'charges'
-    ];
-
-    const availableActions = ['create', 'read', 'update', 'delete', '*'];
 
     useEffect(() => {
         loadRoles();
@@ -113,22 +220,71 @@ export default function RolesPage() {
         }
     };
 
-    const togglePrivilege = (privilege: string) => {
+    const togglePermission = (moduleId: string, permissionKey: string) => {
+        // Special handling for 'view' action which maps to accessPrivileges
+        if (permissionKey === 'view') {
+            setFormData(prev => ({
+                ...prev,
+                accessPrivileges: prev.accessPrivileges.includes(moduleId)
+                    ? prev.accessPrivileges.filter(p => p !== moduleId)
+                    : [...prev.accessPrivileges, moduleId]
+            }));
+            return;
+        }
+
+        // Other actions map to actions array with module:action format
+        const fullAction = `${moduleId}:${permissionKey}`;
         setFormData(prev => ({
             ...prev,
-            accessPrivileges: prev.accessPrivileges.includes(privilege)
-                ? prev.accessPrivileges.filter(p => p !== privilege)
-                : [...prev.accessPrivileges, privilege]
+            actions: prev.actions.includes(fullAction)
+                ? prev.actions.filter(a => a !== fullAction)
+                : [...prev.actions, fullAction]
         }));
     };
 
-    const toggleAction = (action: string) => {
-        setFormData(prev => ({
-            ...prev,
-            actions: prev.actions.includes(action)
-                ? prev.actions.filter(a => a !== action)
-                : [...prev.actions, action]
-        }));
+    const hasPermission = (moduleId: string, permissionKey: string) => {
+        if (permissionKey === 'view') {
+            return formData.accessPrivileges.includes(moduleId);
+        }
+        return formData.actions.includes(`${moduleId}:${permissionKey}`) || formData.actions.includes('*');
+    };
+
+    const toggleAllModulePermissions = (moduleId: string, enable: boolean) => {
+        const module = MODULES.find(m => m.id === moduleId);
+        if (!module) return;
+
+        setFormData(prev => {
+            let newPrivileges = [...prev.accessPrivileges];
+            let newActions = [...prev.actions];
+
+            if (enable) {
+                // Add view
+                if (!newPrivileges.includes(moduleId)) newPrivileges.push(moduleId);
+                // Add other actions
+                module.permissions.forEach(p => {
+                    if (p.key !== 'view') {
+                        const key = `${moduleId}:${p.key}`;
+                        if (!newActions.includes(key)) newActions.push(key);
+                    }
+                });
+            } else {
+                // Remove view
+                newPrivileges = newPrivileges.filter(p => p !== moduleId);
+                // Remove other actions
+                module.permissions.forEach(p => {
+                    if (p.key !== 'view') {
+                        const key = `${moduleId}:${p.key}`;
+                        newActions = newActions.filter(a => a !== key);
+                    }
+                });
+            }
+
+            return {
+                ...prev,
+                accessPrivileges: newPrivileges,
+                actions: newActions
+            };
+        });
     };
 
     if (loading) {
@@ -194,34 +350,17 @@ export default function RolesPage() {
                         <div className="space-y-3">
                             <div>
                                 <h4 className="mb-1 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
-                                    Vistas Permitidas
+                                    Módulos Habilitados
                                 </h4>
                                 <div className="flex flex-wrap gap-1">
                                     {role.accessPrivileges.length > 0 ? (
                                         role.accessPrivileges.map(priv => (
                                             <span key={priv} className="rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900 dark:text-green-200">
-                                                {priv}
+                                                {MODULES.find(m => m.id === priv)?.label || priv}
                                             </span>
                                         ))
                                     ) : (
-                                        <span className="text-xs text-gray-400">Ninguna</span>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div>
-                                <h4 className="mb-1 text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">
-                                    Acciones
-                                </h4>
-                                <div className="flex flex-wrap gap-1">
-                                    {role.actions.length > 0 ? (
-                                        role.actions.map(action => (
-                                            <span key={action} className="rounded bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-800 dark:bg-purple-900 dark:text-purple-200">
-                                                {action}
-                                            </span>
-                                        ))
-                                    ) : (
-                                        <span className="text-xs text-gray-400">Ninguna</span>
+                                        <span className="text-xs text-gray-400">Ninguno</span>
                                     )}
                                 </div>
                             </div>
@@ -234,6 +373,7 @@ export default function RolesPage() {
                 isOpen={modalOpen}
                 onClose={() => setModalOpen(false)}
                 title={editingRole ? 'Editar Rol' : 'Nuevo Rol'}
+                size="4xl"
             >
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div>
@@ -250,41 +390,50 @@ export default function RolesPage() {
                     </div>
 
                     <div>
-                        <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Permisos de Acceso (Vistas)
+                        <label className="mb-4 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                            Configuración de Permisos
                         </label>
-                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                            {availablePrivileges.map(priv => (
-                                <label key={priv} className="flex items-center gap-2 rounded border border-gray-200 p-2 dark:border-gray-700">
-                                    <input
-                                        type="checkbox"
-                                        checked={formData.accessPrivileges.includes(priv)}
-                                        onChange={() => togglePrivilege(priv)}
-                                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                                    />
-                                    <span className="text-sm text-gray-700 dark:text-gray-300">{priv}</span>
-                                </label>
-                            ))}
-                        </div>
-                    </div>
-
-                    <div>
-                        <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Acciones Permitidas
-                        </label>
-                        <div className="flex flex-wrap gap-2">
-                            {availableActions.map(action => (
-                                <label key={action} className="flex items-center gap-2 rounded border border-gray-200 p-2 dark:border-gray-700">
-                                    <input
-                                        type="checkbox"
-                                        checked={formData.actions.includes(action)}
-                                        onChange={() => toggleAction(action)}
-                                        className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                                    />
-                                    <span className="text-sm text-gray-700 dark:text-gray-300">
-                                        {action === '*' ? 'Todas (*)' : action}
-                                    </span>
-                                </label>
+                        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            {MODULES.map((module) => (
+                                <div key={module.id} className="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+                                    <div className="mb-3 flex items-center justify-between">
+                                        <h3 className="font-medium text-gray-900 dark:text-white">
+                                            {module.label}
+                                        </h3>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                const allEnabled = module.permissions.every(p => hasPermission(module.id, p.key));
+                                                toggleAllModulePermissions(module.id, !allEnabled);
+                                            }}
+                                            className="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400"
+                                        >
+                                            {module.permissions.every(p => hasPermission(module.id, p.key)) ? 'Desmarcar todo' : 'Marcar todo'}
+                                        </button>
+                                    </div>
+                                    <div className="space-y-2">
+                                        {module.permissions.map((permission) => (
+                                            <label key={permission.key} className="flex items-start gap-2">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={hasPermission(module.id, permission.key)}
+                                                    onChange={() => togglePermission(module.id, permission.key)}
+                                                    className="mt-1 h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
+                                                />
+                                                <div>
+                                                    <span className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                        {permission.label}
+                                                    </span>
+                                                    {permission.description && (
+                                                        <span className="block text-xs text-gray-500 dark:text-gray-400">
+                                                            {permission.description}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
                             ))}
                         </div>
                     </div>

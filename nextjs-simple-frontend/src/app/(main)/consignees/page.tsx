@@ -4,10 +4,12 @@ import { useState, useEffect } from 'react';
 import { HiPlus, HiPencil, HiTrash, HiSearch } from 'react-icons/hi';
 import { Modal } from '@/components/ui/Modal';
 import { consigneesService, type Consignee } from '@/services/consignees.service';
+import { usePermissions } from '@/hooks/usePermissions';
 
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 
 export default function ConsigneesPage() {
+    const { canCreate, canUpdate, canDelete } = usePermissions();
     const [items, setItems] = useState<Consignee[]>([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
@@ -114,10 +116,12 @@ export default function ConsigneesPage() {
         <div className="space-y-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <h1 className="text-2xl font-bold text-gray-900 dark:text-white lg:text-3xl">Consignatarios</h1>
-                <button onClick={() => openModal()} className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
-                    <HiPlus className="h-5 w-5" />
-                    <span>Nuevo</span>
-                </button>
+                {canCreate('consignees') && (
+                    <button onClick={() => openModal()} className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">
+                        <HiPlus className="h-5 w-5" />
+                        <span>Nuevo</span>
+                    </button>
+                )}
             </div>
 
             <div className="relative">
@@ -150,12 +154,16 @@ export default function ConsigneesPage() {
                                     <td className="hidden px-4 py-3 text-sm text-gray-600 dark:text-gray-400 lg:table-cell">{item.phone || '-'}</td>
                                     <td className="px-4 py-3 text-right">
                                         <div className="flex justify-end gap-2">
-                                            <button onClick={() => openModal(item)} className="rounded p-1 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20" title="Editar">
-                                                <HiPencil className="h-5 w-5" />
-                                            </button>
-                                            <button onClick={() => handleDelete(item.id)} className="rounded p-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" title="Eliminar">
-                                                <HiTrash className="h-5 w-5" />
-                                            </button>
+                                            {canUpdate('consignees') && (
+                                                <button onClick={() => openModal(item)} className="rounded p-1 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20" title="Editar">
+                                                    <HiPencil className="h-5 w-5" />
+                                                </button>
+                                            )}
+                                            {canDelete('consignees') && (
+                                                <button onClick={() => handleDelete(item.id)} className="rounded p-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" title="Eliminar">
+                                                    <HiTrash className="h-5 w-5" />
+                                                </button>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
