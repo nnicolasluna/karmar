@@ -16,6 +16,7 @@ const purchaseSchema = z.object({
     iva: z.number().min(0, 'IVA debe ser mayor o igual a 0'),
     grossValue: z.number().min(0),
     state: z.string().min(1, 'Estado es requerido'),
+    invoiceNumber: z.string().optional(),
     notes: z.string().optional(),
     purchaseOrderDate: z.date().optional(),
 });
@@ -55,6 +56,7 @@ export default function WorkingPurchaseForm({
             iva: 0,
             grossValue: 0,
             state: 'CREADO',
+            invoiceNumber: '',
             notes: '',
         },
     });
@@ -92,9 +94,9 @@ export default function WorkingPurchaseForm({
                 iva: Number(data.iva),
                 grossValue: Number(data.grossValue),
                 state: data.state,
+                invoiceNumber: data.invoiceNumber || '',
                 notes: data.notes || '',
                 purchaseOrderDate: selectedDate?.toISOString() || new Date().toISOString(),
-                clientId: null,
             };
 
             if (initialData) {
@@ -120,8 +122,8 @@ export default function WorkingPurchaseForm({
     };
 
     return (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-3">
                 {/* Producto - Full width */}
                 <div className="md:col-span-2 lg:col-span-3">
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -176,8 +178,20 @@ export default function WorkingPurchaseForm({
                     )}
                 </div>
 
-                {/* Spacer */}
-                <div className="hidden lg:block"></div>
+                {/* Factura */}
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Número de Factura
+                    </label>
+                    <input
+                        type="text"
+                        {...register('invoiceNumber')}
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        placeholder="Ej: F-12345"
+                    />
+                </div>
+
+
 
                 {/* Valor Neto */}
                 <div>
@@ -188,7 +202,7 @@ export default function WorkingPurchaseForm({
                         type="number"
                         step="0.01"
                         {...register('netValue', { valueAsNumber: true })}
-                        className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                         placeholder="0.00"
                     />
                     {errors.netValue && (
@@ -205,7 +219,7 @@ export default function WorkingPurchaseForm({
                         type="number"
                         step="0.01"
                         {...register('iva', { valueAsNumber: true })}
-                        className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                         placeholder="0.00"
                     />
                     {errors.iva && (
@@ -223,7 +237,7 @@ export default function WorkingPurchaseForm({
                         step="0.01"
                         {...register('grossValue', { valueAsNumber: true })}
                         readOnly
-                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-gray-600 shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2 text-gray-600 shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
                     />
                 </div>
 
@@ -234,26 +248,26 @@ export default function WorkingPurchaseForm({
                     </label>
                     <textarea
                         {...register('notes')}
-                        rows={3}
-                        className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        rows={2}
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                         placeholder="Notas adicionales..."
                     />
                 </div>
             </div>
 
             {/* Botones */}
-            <div className="flex justify-end gap-3 border-t border-gray-200 pt-5 dark:border-gray-700">
+            <div className="flex justify-end gap-3 border-t border-gray-200 pt-4 dark:border-gray-700">
                 <button
                     type="button"
                     onClick={onCancel}
-                    className="rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
+                    className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700"
                 >
                     Cancelar
                 </button>
                 <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
                 >
                     {isSubmitting ? 'Guardando...' : initialData ? 'Actualizar Compra' : 'Crear Compra'}
                 </button>

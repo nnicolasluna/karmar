@@ -14,6 +14,22 @@ export const workingsService = {
         return data;
     },
 
+    async exportExcel(filters?: any): Promise<Blob> {
+        const { data } = await apiClient.get('/workings/export/excel', {
+            params: filters,
+            responseType: 'blob',
+        });
+        return data;
+    },
+
+    async exportPdf(filters?: any): Promise<Blob> {
+        const { data } = await apiClient.get('/workings/export/pdf', {
+            params: filters,
+            responseType: 'blob',
+        });
+        return data;
+    },
+
     async getById(id: string): Promise<Working> {
         const { data } = await apiClient.get<Working>(`/workings/${id}`);
         return data;

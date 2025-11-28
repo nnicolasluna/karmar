@@ -58,15 +58,14 @@ model UserAccount {
 }
 
 model Client {
-  id               BigInt            @id @default(autoincrement())
-  name             String
-  country          String?
-  contact          String?
-  phone            String?
-  email            String?
-  workings         Working[]
-  workingPurchases WorkingPurchase[]
-  workingSales     WorkingSale[]
+  id           BigInt        @id @default(autoincrement())
+  name         String
+  country      String?
+  contact      String?
+  phone        String?
+  email        String?
+  workings     Working[]
+  workingSales WorkingSale[]
 
   @@map("client")
   @@schema("public")
@@ -215,14 +214,13 @@ model WorkingPurchase {
   grossValue        Decimal?  @map("gross_value") @db.Decimal
   netValue          Decimal?  @map("net_value") @db.Decimal
   iva               Decimal?  @db.Decimal
+  invoiceNumber     String?   @map("invoice_number")
   state             String?
   purchaseOrderDate DateTime? @map("purchase_order_date") @db.Date
-  clientId          BigInt?   @map("client_id")
   notes             String?
 
   working Working? @relation(fields: [workingId], references: [id], onDelete: Cascade)
   product Product? @relation(fields: [productId], references: [id])
-  client  Client?  @relation(fields: [clientId], references: [id])
 
   @@map("working_purchase")
   @@schema("public")

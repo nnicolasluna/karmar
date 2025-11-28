@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { PrismaService } from '@/prisma/prisma.service';
+import * as ExcelJS from 'exceljs';
 import {
     CreateWorkingDto,
     UpdateWorkingDto,
@@ -150,7 +151,6 @@ export class WorkingsService {
                                 provider: true,
                             },
                         },
-                        client: true,
                     },
                 },
                 workingSales: {
@@ -328,7 +328,6 @@ export class WorkingsService {
         const data: any = { ...createDto };
         if (data.workingId) data.workingId = BigInt(data.workingId);
         if (data.productId) data.productId = BigInt(data.productId);
-        if (data.clientId) data.clientId = BigInt(data.clientId);
         if (data.purchaseOrderDate)
             data.purchaseOrderDate = new Date(data.purchaseOrderDate);
 
@@ -354,7 +353,6 @@ export class WorkingsService {
     async updatePurchase(id: bigint, updateDto: UpdateWorkingPurchaseDto) {
         const data: any = { ...updateDto };
         if (data.productId) data.productId = BigInt(data.productId);
-        if (data.clientId) data.clientId = BigInt(data.clientId);
         if (data.purchaseOrderDate)
             data.purchaseOrderDate = new Date(data.purchaseOrderDate);
 
@@ -506,7 +504,6 @@ export class WorkingsService {
                             provider: true,
                         },
                     },
-                    client: true,
                 },
             },
             workingSales: {
@@ -611,7 +608,6 @@ export class WorkingsService {
             id: purchase.id.toString(),
             workingId: purchase.workingId?.toString(),
             productId: purchase.productId?.toString(),
-            clientId: purchase.clientId?.toString(),
             product: purchase.product
                 ? {
                     ...purchase.product,
@@ -621,9 +617,6 @@ export class WorkingsService {
                         ? { ...purchase.product.provider, id: purchase.product.provider.id.toString() }
                         : null,
                 }
-                : null,
-            client: purchase.client
-                ? { ...purchase.client, id: purchase.client.id.toString() }
                 : null,
         };
     }
@@ -720,4 +713,6 @@ export class WorkingsService {
         // If we overflowed (e.g. ZZ -> AAA), add 'A' to start
         return 'A' + chars.join('');
     }
+
 }
+

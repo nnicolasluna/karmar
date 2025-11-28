@@ -6,51 +6,19 @@ export class DashboardService {
     constructor(private prisma: PrismaService) { }
 
     async getStats() {
-        // Calculate date 30 days ago
-        const thirtyDaysAgo = new Date();
-        thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-        // Get workings count by state (last 30 days)
+        // Get workings count by state (all time)
         const workingsByState = await this.prisma.working.groupBy({
             by: ['state'],
-            where: {
-                workingSales: {
-                    some: {
-                        receptionDate: {
-                            gte: thirtyDaysAgo,
-                        },
-                    },
-                },
-            },
             _count: {
                 id: true,
             },
         });
 
-        // Get total workings (last 30 days)
-        const totalWorkings = await this.prisma.working.count({
-            where: {
-                workingSales: {
-                    some: {
-                        receptionDate: {
-                            gte: thirtyDaysAgo,
-                        },
-                    },
-                },
-            },
-        });
+        // Get total workings (all time)
+        const totalWorkings = await this.prisma.working.count();
 
-        // Get financial summary (last 30 days)
+        // Get financial summary (all time)
         const financialSummary = await this.prisma.working.aggregate({
-            where: {
-                workingSales: {
-                    some: {
-                        receptionDate: {
-                            gte: thirtyDaysAgo,
-                        },
-                    },
-                },
-            },
             _sum: {
                 purchaseTotal: true,
                 saleTotal: true,
@@ -58,17 +26,8 @@ export class DashboardService {
             },
         });
 
-        // Get recent workings (last 5 from last 30 days)
+        // Get recent workings (last 5 created)
         const recentWorkings = await this.prisma.working.findMany({
-            where: {
-                workingSales: {
-                    some: {
-                        receptionDate: {
-                            gte: thirtyDaysAgo,
-                        },
-                    },
-                },
-            },
             take: 5,
             orderBy: {
                 id: 'desc',
@@ -79,47 +38,24 @@ export class DashboardService {
                     include: {
                         service: true,
                     },
-                    take: 1, // Get at least one sale to show service info
+                    take: 1,
                 },
             },
         });
 
-        // Get top clients by number of workings (last 30 days)
+        // Get top clients by number of workings (all time)
         const topClients = await this.prisma.client.findMany({
             take: 5,
             include: {
                 _count: {
                     select: {
-                        workings: {
-                            where: {
-                                workingSales: {
-                                    some: {
-                                        receptionDate: {
-                                            gte: thirtyDaysAgo,
-                                        },
-                                    },
-                                },
-                            },
-                        },
+                        workings: true,
                     },
                 },
             },
             orderBy: {
                 workings: {
                     _count: 'desc',
-                },
-            },
-            where: {
-                workings: {
-                    some: {
-                        workingSales: {
-                            some: {
-                                receptionDate: {
-                                    gte: thirtyDaysAgo,
-                                },
-                            },
-                        },
-                    },
                 },
             },
         });
