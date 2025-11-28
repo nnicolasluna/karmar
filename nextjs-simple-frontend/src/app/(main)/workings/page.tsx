@@ -4,9 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { workingsService } from '@/services/workings.service';
-import { PermissionGuard } from '@/components/guards/PermissionGuard';
-import { permissions } from '@/lib/permissions';
-import { useAuthStore } from '@/store/auth-store';
+import { usePermissions } from '@/hooks/usePermissions';
 import { toast } from 'sonner';
 import type { Working } from '@/types/working';
 import { formatCurrency, formatDate } from '@/lib/utils';
@@ -21,7 +19,7 @@ import { es } from 'date-fns/locale';
 
 export default function WorkingsPage() {
     const router = useRouter();
-    const { user } = useAuthStore();
+    const { canCreate, canUpdate, canDelete, canExport, canViewFinancial } = usePermissions();
     const [workings, setWorkings] = useState<Working[]>([]);
     const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
     const [loading, setLoading] = useState(true);
@@ -251,7 +249,7 @@ export default function WorkingsPage() {
                 </div>
 
                 <div className="flex gap-2">
-                    {permissions.canExportData(user) && (
+                    {canExport('workings') && (
                         <>
                             <button
                                 onClick={handleExportExcel}
@@ -271,7 +269,7 @@ export default function WorkingsPage() {
                             </button>
                         </>
                     )}
-                    <PermissionGuard action="create_working">
+                    {canCreate('workings') && (
                         <Link
                             href="/workings/new"
                             className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
@@ -279,7 +277,7 @@ export default function WorkingsPage() {
                             <HiPlus className="h-5 w-5" />
                             <span>Nuevo Working</span>
                         </Link>
-                    </PermissionGuard>
+                    )}
                 </div>
             </div>
 
@@ -404,7 +402,7 @@ export default function WorkingsPage() {
                                 <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                     Estado
                                 </th>
-                                {permissions.canViewFinancialData(user) && (
+                                {canViewFinancial('workings') && (
                                     <>
                                         <th className="hidden px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 lg:table-cell">
                                             Compras
@@ -462,7 +460,7 @@ export default function WorkingsPage() {
                                                 <option value="CANCELADO">CANCELADO</option>
                                             </select>
                                         </td>
-                                        {permissions.canViewFinancialData(user) && (
+                                        {canViewFinancial('workings') && (
                                             <>
                                                 <td className="hidden whitespace-nowrap px-4 py-2 text-right text-sm text-gray-900 dark:text-white lg:table-cell">
                                                     {formatCurrency(Number(working.purchaseTotal || 0))}
@@ -486,7 +484,7 @@ export default function WorkingsPage() {
                                                     >
                                                         <HiEye className="h-4 w-4" />
                                                     </Link>
-                                                    {permissions.canViewFinancialData(user) && (
+                                                    {canViewFinancial('workings') && (
                                                         <>
                                                             <button
                                                                 onClick={() => handleOpenPurchases(working)}
@@ -501,7 +499,7 @@ export default function WorkingsPage() {
 
                                                 {/* Segunda fila: Editar, Duplicar, Eliminar */}
                                                 <div className="flex justify-center gap-1">
-                                                    <PermissionGuard action="edit_working">
+                                                    {canUpdate('workings') && (
                                                         <Link
                                                             href={`/workings/${working.id}/edit`}
                                                             className="rounded-md p-1 text-yellow-600 transition-colors hover:bg-yellow-50 dark:text-yellow-400 dark:hover:bg-yellow-900/20"
@@ -509,9 +507,9 @@ export default function WorkingsPage() {
                                                         >
                                                             <HiPencil className="h-4 w-4" />
                                                         </Link>
-                                                    </PermissionGuard>
+                                                    )}
 
-                                                    <PermissionGuard action="create_working">
+                                                    {canCreate('workings') && (
                                                         <button
                                                             onClick={() => handleDuplicate(working.id)}
                                                             className="rounded-md p-1 text-teal-600 transition-colors hover:bg-teal-50 dark:text-teal-400 dark:hover:bg-teal-900/20"
@@ -519,9 +517,9 @@ export default function WorkingsPage() {
                                                         >
                                                             <HiDocumentDuplicate className="h-4 w-4" />
                                                         </button>
-                                                    </PermissionGuard>
+                                                    )}
 
-                                                    <PermissionGuard action="delete_working">
+                                                    {canDelete('workings') && (
                                                         <button
                                                             onClick={() => handleDelete(working.id)}
                                                             className="rounded-md p-1 text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
@@ -529,7 +527,7 @@ export default function WorkingsPage() {
                                                         >
                                                             <HiTrash className="h-4 w-4" />
                                                         </button>
-                                                    </PermissionGuard>
+                                                    )}
                                                 </div>
                                             </div>
                                         </td>

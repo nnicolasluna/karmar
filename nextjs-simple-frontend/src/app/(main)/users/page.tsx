@@ -8,8 +8,10 @@ import type { User, Role } from '@/types/auth';
 import { HiPlus, HiPencil, HiTrash } from 'react-icons/hi';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { usePermissions } from '@/hooks/usePermissions';
 
 export default function UsersPage() {
+    const { canCreate, canUpdate, canDelete } = usePermissions();
     const [users, setUsers] = useState<User[]>([]);
     const [roles, setRoles] = useState<Role[]>([]);
     const [loading, setLoading] = useState(true);
@@ -135,13 +137,15 @@ export default function UsersPage() {
                 <h1 className="text-2xl font-bold text-gray-900 dark:text-white lg:text-3xl">
                     Usuarios
                 </h1>
-                <button
-                    onClick={() => handleOpenModal()}
-                    className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
-                >
-                    <HiPlus className="h-5 w-5" />
-                    <span>Nuevo Usuario</span>
-                </button>
+                {canCreate('users') && (
+                    <button
+                        onClick={() => handleOpenModal()}
+                        className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+                    >
+                        <HiPlus className="h-5 w-5" />
+                        <span>Nuevo Usuario</span>
+                    </button>
+                )}
             </div>
 
             <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800">
@@ -179,20 +183,24 @@ export default function UsersPage() {
                                     </td>
                                     <td className="px-4 py-3 text-right lg:px-6">
                                         <div className="flex justify-end gap-1">
-                                            <button
-                                                onClick={() => handleOpenModal(user)}
-                                                className="rounded p-1 text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                                                title="Editar"
-                                            >
-                                                <HiPencil className="h-5 w-5" />
-                                            </button>
-                                            <button
-                                                onClick={() => handleDelete(user.id)}
-                                                className="rounded p-1 text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20"
-                                                title="Eliminar"
-                                            >
-                                                <HiTrash className="h-5 w-5" />
-                                            </button>
+                                            {canUpdate('users') && (
+                                                <button
+                                                    onClick={() => handleOpenModal(user)}
+                                                    className="rounded p-1 text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                                    title="Editar"
+                                                >
+                                                    <HiPencil className="h-5 w-5" />
+                                                </button>
+                                            )}
+                                            {canDelete('users') && (
+                                                <button
+                                                    onClick={() => handleDelete(user.id)}
+                                                    className="rounded p-1 text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20"
+                                                    title="Eliminar"
+                                                >
+                                                    <HiTrash className="h-5 w-5" />
+                                                </button>
+                                            )}
                                         </div>
                                     </td>
                                 </tr>
