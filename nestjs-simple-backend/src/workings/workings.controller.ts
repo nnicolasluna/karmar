@@ -9,9 +9,12 @@ import {
     UseGuards,
     ParseIntPipe,
     Query,
+    Res,
 } from '@nestjs/common';
+import { Response } from 'express';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { WorkingsService } from './workings.service';
+import { WorkingsExportService } from './workings-export.service';
 import {
     CreateWorkingDto,
     UpdateWorkingDto,
@@ -28,7 +31,10 @@ import { CurrentUser } from '@/common/decorators/current-user.decorator';
 @Controller('workings')
 @UseGuards(JwtAuthGuard)
 export class WorkingsController {
-    constructor(private readonly workingsService: WorkingsService) { }
+    constructor(
+        private readonly workingsService: WorkingsService,
+        private readonly exportService: WorkingsExportService,
+    ) { }
 
     @Post()
     @ApiOperation({ summary: 'Create a new working' })
@@ -124,5 +130,47 @@ export class WorkingsController {
     @ApiOperation({ summary: 'Delete a sale' })
     removeSale(@Param('id', ParseIntPipe) id: number) {
         return this.workingsService.removeSale(BigInt(id));
+    }
+
+    @Get('export/excel')
+    @ApiOperation({ summary: 'Export workings to Excel with detailed sheets' })
+    async exportExcel(@Query() filters: any, @Res() res: Response) {
+        console.log('Exporting Excel with filters:', filters);
+        try {
+            const workings = await this.workingsService.findAll(filters);
+            const buffer = await this.exportService.exportToExcel(workings);
+            console.log('Excel generated, size:', buffer.length);
+            
+            const filename = `workings_export_${new Date().toISOString().split('T')[0]}.xlsx`;
+            
+            res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+            res.send(buffer);
+            console.log('Excel sent to client');
+        } catch (error) {
+            console.error('Error in exportExcel controller:', error);
+            res.status(500).send('Error generating Excel: ' + error.message);
+        }
+    }
+
+    @Get('export/pdf')
+    @ApiOperation({ summary: 'Export workings to PDF with detailed pages' })
+    async exportPdf(@Query() filters: any, @Res() res: Response) {
+        console.log('Exporting PDF with filters:', filters);
+        try {
+            const workings = await this.workingsService.findAll(filters);
+            const buffer = await this.exportService.exportToPdf(workings);
+            console.log('PDF generated, size:', buffer.length);
+            
+            const filename = `workings_export_${new Date().toISOString().split('T')[0]}.pdf`;
+            
+            res.setHeader('Content-Type', 'application/pdf');
+            res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+            res.send(buffer);
+            console.log('PDF sent to client');
+        } catch (error) {
+            console.error('Error in exportPdf controller:', error);
+            res.status(500).send('Error generating PDF: ' + error.message);
+        }
     }
 }

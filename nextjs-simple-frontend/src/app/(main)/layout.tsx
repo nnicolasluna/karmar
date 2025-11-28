@@ -144,7 +144,7 @@ export default function DashboardLayout({
             {/* Main Content */}
             <div className="flex min-h-screen flex-1 flex-col">
                 {/* Top Navbar */}
-                <header className="sticky top-0 z-30 border-b border-gray-200 bg-white px-4 py-3 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:px-6 lg:py-4">
+                <header className="sticky top-0 z-20 border-b border-gray-200 bg-white px-4 py-3 shadow-sm dark:border-gray-700 dark:bg-gray-800 lg:px-6 lg:py-4">
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                             {/* Mobile Menu Button */}

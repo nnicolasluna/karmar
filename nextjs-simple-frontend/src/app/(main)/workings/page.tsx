@@ -18,9 +18,6 @@ import { consigneesService, Consignee } from '@/services/consignees.service';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import { es } from 'date-fns/locale';
-import * as XLSX from 'xlsx-js-style';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 
 export default function WorkingsPage() {
     const router = useRouter();
@@ -156,129 +153,80 @@ export default function WorkingsPage() {
         loadWorkings(emptyFilters);
     };
 
-    const handleExportExcel = () => {
+    const handleExportExcel = async () => {
         try {
-            // Prepare data with state for coloring
-            const data = workings.map(w => ({
-                'Número Working': w.workingNumber || '',
-                'Nave': w.ship || '',
-                'Turno': w.service?.turn || '',
-                'Cliente': w.client?.name || '',
-                'Consignatario': w.consignee?.name || '',
-                'Servicio': w.service?.name || '',
-                'Tipo Contenedor': w.service?.containerType?.name || '',
-                'Carga': w.service?.charge?.name || '',
-                'BL/Booking': w.blBooking || '',
-                'Cantidad': w.service?.quantity || 0,
-                'Peso': w.service?.weight || 0,
-                'Marca Contenedor': w.service?.brandContainer || '',
-                'Fecha Recepción': w.service?.receptionDate ? formatDate(w.service.receptionDate) : '',
-                'Fecha Operación': w.service?.operationDate ? formatDate(w.service.operationDate) : '',
-                'Almacenamiento': w.service?.storage || '',
-                'Estado': w.state || '',
-                'Factura': w.invoice?.number || w.invoiceId || '',
-                'Creado Por': w.createUser ? `${w.createUser.name} ${w.createUser.lastName || ''}` : '',
-                'Fecha Traslado EPI': w.workingAdditionalData?.epiTranslateDate ? formatDate(w.workingAdditionalData.epiTranslateDate) : '',
-                'Devolución Vacío': w.workingAdditionalData?.emptyReturn ? formatDate(w.workingAdditionalData.emptyReturn) : '',
-                'Pago Gate': w.workingAdditionalData?.paidGate ? formatDate(w.workingAdditionalData.paidGate) : '',
-                'Demurrage': w.workingAdditionalData?.demurrage ? formatDate(w.workingAdditionalData.demurrage) : '',
-                'Total Compras': w.purchaseTotal || 0,
-                'Total Ventas': w.saleTotal || 0,
-                'Utilidad': w.profitLoss || 0,
-            }));
-
-            const ws = XLSX.utils.json_to_sheet(data);
-
-            // Auto-width columns based on content
-            const colWidths = Object.keys(data[0] || {}).map((key) => {
-                const maxLength = Math.max(
-                    key.length,
-                    ...data.map((row: any) => String(row[key] || '').length)
-                );
-                return { wch: Math.min(maxLength + 2, 50) };
-            });
-            ws['!cols'] = colWidths;
-
-            // Apply row colors based on state
-            const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
-            const stateColumnIndex = Object.keys(data[0]).indexOf('Estado');
-
-            for (let row = 1; row <= range.e.r; row++) { // Start from 1 to skip header
-                const stateCellAddress = XLSX.utils.encode_cell({ r: row, c: stateColumnIndex });
-                const stateCell = ws[stateCellAddress];
-                const state = stateCell?.v;
-
-                // Define colors based on state
-                let bgColor = 'FFFFFF'; // Default white
-                let fontStrike = false;
-
-                if (state === 'CREADO') {
-                    bgColor = 'C6EFCE'; // Light green
-                } else if (state === 'EN_PROCESO') {
-                    bgColor = 'FFEB9C'; // Light yellow
-                } else if (state === 'FINALIZADO') {
-                    bgColor = 'FFC7CE'; // Light red
-                } else if (state === 'CANCELADO') {
-                    bgColor = 'FFC7CE'; // Light red
-                    fontStrike = true;
-                }
-
-                // Apply styling to all cells in the row
-                for (let col = range.s.c; col <= range.e.c; col++) {
-                    const cellAddress = XLSX.utils.encode_cell({ r: row, c: col });
-                    if (!ws[cellAddress]) ws[cellAddress] = { t: 's', v: '' };
-
-                    ws[cellAddress].s = {
-                        fill: { fgColor: { rgb: bgColor } },
-                        font: fontStrike ? { strike: true } : {},
-                        alignment: { vertical: 'center', horizontal: 'left' },
-                    };
-                }
+            // Build query params from current filters
+            const queryFilters: any = {};
+            
+            if (filters.receptionDate) {
+                const date = filters.receptionDate;
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                queryFilters.receptionDate = `${year}-${month}-${day}`;
             }
+            if (filters.workingNumber) queryFilters.workingNumber = filters.workingNumber;
+            if (filters.blBooking) queryFilters.blBooking = filters.blBooking;
+            if (filters.consigneeId) queryFilters.consigneeId = filters.consigneeId;
+            if (filters.state) queryFilters.state = filters.state;
 
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Workings');
-            XLSX.writeFile(wb, `workings_export_${new Date().toISOString().split('T')[0]}.xlsx`);
+            const blob = await workingsService.exportExcel(queryFilters);
+
+            // Download file
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = downloadUrl;
+            link.download = `workings_export_${new Date().toISOString().split('T')[0]}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(downloadUrl);
+
             toast.success('Exportado a Excel exitosamente');
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error exporting to Excel:', error);
-            toast.error('Error al exportar a Excel');
+            // Axios error handling
+            const errorMessage = error.response?.data instanceof Blob 
+                ? await error.response.data.text() 
+                : error.response?.data?.message || error.message || 'Error al exportar a Excel';
+                
+            toast.error(errorMessage);
         }
     };
 
-    const handleExportPDF = () => {
+    const handleExportPDF = async () => {
         try {
-            const doc = new jsPDF();
-            doc.setFontSize(18);
-            doc.text('Reporte de Workings', 14, 22);
-            doc.setFontSize(11);
-            doc.text(`Fecha: ${new Date().toLocaleDateString()}`, 14, 30);
+            // Build query params from current filters
+            const queryFilters: any = {};
+            
+            if (filters.receptionDate) {
+                const date = filters.receptionDate;
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                queryFilters.receptionDate = `${year}-${month}-${day}`;
+            }
+            if (filters.workingNumber) queryFilters.workingNumber = filters.workingNumber;
+            if (filters.blBooking) queryFilters.blBooking = filters.blBooking;
+            if (filters.consigneeId) queryFilters.consigneeId = filters.consigneeId;
+            if (filters.state) queryFilters.state = filters.state;
 
-            const tableColumn = ["Working #", "Cliente", "Consignatario", "Servicio", "BL/Booking", "Fecha", "Estado", "Profit"];
-            const tableRows = workings.map(w => [
-                w.workingNumber || w.ship || 'N/A',
-                w.client?.name || 'N/A',
-                w.consignee?.name || 'N/A',
-                w.service?.name || 'N/A',
-                w.blBooking || 'N/A',
-                w.service?.receptionDate ? formatDate(w.service.receptionDate) : 'N/A',
-                w.state || 'N/A',
-                formatCurrency(w.profitLoss || 0)
-            ]);
-
-            autoTable(doc, {
-                head: [tableColumn],
-                body: tableRows,
-                startY: 40,
-                styles: { fontSize: 8 },
-                headStyles: { fillColor: [41, 128, 185] },
-            });
-
-            doc.save(`workings_export_${new Date().toISOString().split('T')[0]}.pdf`);
+            const blob = await workingsService.exportPdf(queryFilters);
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `workings_export_${new Date().toISOString().split('T')[0]}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            window.URL.revokeObjectURL(url);
             toast.success('Exportado a PDF exitosamente');
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error exporting to PDF:', error);
-            toast.error('Error al exportar a PDF');
+            const errorMessage = error.response?.data instanceof Blob 
+                ? await error.response.data.text() 
+                : error.response?.data?.message || error.message || 'Error al exportar a PDF';
+            toast.error(errorMessage);
         }
     };
 

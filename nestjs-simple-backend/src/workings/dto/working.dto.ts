@@ -379,6 +379,11 @@ export class CreateWorkingPurchaseDto {
 
     @ApiProperty({ required: false })
     @IsOptional()
+    @IsString()
+    invoiceNumber?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
     @IsInt()
     clientId?: number;
 
@@ -411,6 +416,11 @@ export class UpdateWorkingPurchaseDto {
     @IsOptional()
     @IsString()
     notes?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
+    invoiceNumber?: string;
 
     @ApiProperty({ required: false })
     @IsOptional()
