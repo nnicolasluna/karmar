@@ -25,6 +25,14 @@ export default function ProvidersPage() {
         nit: '',
         contact: '',
         address: '',
+        companyName: '',
+        village: '',
+        city: '',
+        saleType: '',
+        email: '',
+        phone: '',
+        turn: '',
+        economicActivity: '',
     });
 
     useEffect(() => {
@@ -88,10 +96,31 @@ export default function ProvidersPage() {
                 nit: provider.nit || '',
                 contact: provider.contact || '',
                 address: provider.address || '',
+                companyName: provider.companyName || '',
+                village: provider.village || '',
+                city: provider.city || '',
+                saleType: provider.saleType || '',
+                email: provider.email || '',
+                phone: provider.phone || '',
+                turn: provider.turn || '',
+                economicActivity: provider.economicActivity || '',
             });
         } else {
             setEditingProvider(null);
-            setFormData({ name: '', nit: '', contact: '', address: '' });
+            setFormData({
+                name: '',
+                nit: '',
+                contact: '',
+                address: '',
+                companyName: '',
+                village: '',
+                city: '',
+                saleType: '',
+                email: '',
+                phone: '',
+                turn: '',
+                economicActivity: ''
+            });
         }
         setModalOpen(true);
     };
@@ -104,7 +133,20 @@ export default function ProvidersPage() {
     const closeModal = () => {
         setModalOpen(false);
         setEditingProvider(null);
-        setFormData({ name: '', nit: '', contact: '', address: '' });
+        setFormData({
+            name: '',
+            nit: '',
+            contact: '',
+            address: '',
+            companyName: '',
+            village: '',
+            city: '',
+            saleType: '',
+            email: '',
+            phone: '',
+            turn: '',
+            economicActivity: ''
+        });
     };
 
     const filteredProviders = providers.filter(p =>
@@ -233,44 +275,146 @@ export default function ProvidersPage() {
                 isOpen={modalOpen}
                 onClose={closeModal}
                 title={editingProvider ? 'Editar Proveedor' : 'Nuevo Proveedor'}
+                size="4xl"
             >
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Nombre *
-                        </label>
-                        <input
-                            type="text"
-                            required
-                            value={formData.name}
-                            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                        />
+                <form onSubmit={handleSubmit} className="space-y-6">
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        <div className="col-span-1 md:col-span-2 lg:col-span-1">
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Nombre *
+                            </label>
+                            <input
+                                type="text"
+                                required
+                                value={formData.name}
+                                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Razón Social
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.companyName}
+                                onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                NIT
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.nit}
+                                onChange={(e) => setFormData({ ...formData, nit: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Contacto
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.contact}
+                                onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Email
+                            </label>
+                            <input
+                                type="email"
+                                value={formData.email}
+                                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Teléfono
+                            </label>
+                            <input
+                                type="tel"
+                                value={formData.phone}
+                                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Ciudad
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.city}
+                                onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Pueblo/Localidad
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.village}
+                                onChange={(e) => setFormData({ ...formData, village: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Tipo de Venta
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.saleType}
+                                onChange={(e) => setFormData({ ...formData, saleType: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Giro
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.turn}
+                                onChange={(e) => setFormData({ ...formData, turn: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
+
+                        <div className="md:col-span-2">
+                             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Actividad Económica
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.economicActivity}
+                                onChange={(e) => setFormData({ ...formData, economicActivity: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
                     </div>
+
                     <div>
-                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            NIT
-                        </label>
-                        <input
-                            type="text"
-                            value={formData.nit}
-                            onChange={(e) => setFormData({ ...formData, nit: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                        />
-                    </div>
-                    <div>
-                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                            Contacto
-                        </label>
-                        <input
-                            type="text"
-                            value={formData.contact}
-                            onChange={(e) => setFormData({ ...formData, contact: e.target.value })}
-                            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                        />
-                    </div>
-                    <div>
-                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
                             Dirección
                         </label>
                         <textarea
@@ -280,7 +424,8 @@ export default function ProvidersPage() {
                             className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                         />
                     </div>
-                    <div className="flex justify-end gap-2 pt-4">
+
+                    <div className="flex justify-end gap-2 border-t border-gray-200 pt-4 dark:border-gray-700">
                         <button
                             type="button"
                             onClick={closeModal}

@@ -20,6 +20,46 @@ export class CreateProviderDto {
     @IsString()
     @IsOptional()
     address?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    companyName?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    village?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    city?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    saleType?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    email?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    phone?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    turn?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    economicActivity?: string;
 }
 
 export class UpdateProviderDto {
@@ -42,4 +82,44 @@ export class UpdateProviderDto {
     @IsString()
     @IsOptional()
     address?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    companyName?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    village?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    city?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    saleType?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    email?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    phone?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    turn?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    economicActivity?: string;
 }

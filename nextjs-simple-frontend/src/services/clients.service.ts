@@ -7,6 +7,12 @@ export interface Client {
     phone?: string;
     email?: string;
     address?: string;
+    companyName?: string;
+    village?: string;
+    city?: string;
+    saleType?: string;
+    turn?: string;
+    economicActivity?: string;
 }
 
 export const clientsService = {

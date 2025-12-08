@@ -182,7 +182,7 @@ export default function WorkingDetailPage() {
                                                 Peso
                                             </th>
                                             <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
-                                                Días
+                                                Almacenamiento
                                             </th>
                                         </tr>
                                     </thead>

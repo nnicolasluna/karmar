@@ -23,6 +23,12 @@ export default function ConsigneesPage() {
         email: '',
         contact: '',
         notes: '',
+        companyName: '',
+        village: '',
+        city: '',
+        saleType: '',
+        turn: '',
+        economicActivity: '',
     });
 
     useEffect(() => {
@@ -89,10 +95,30 @@ export default function ConsigneesPage() {
                 email: item.email || '',
                 contact: item.contact || '',
                 notes: item.notes || '',
+                companyName: item.companyName || '',
+                village: item.village || '',
+                city: item.city || '',
+                saleType: item.saleType || '',
+                turn: item.turn || '',
+                economicActivity: item.economicActivity || '',
             });
         } else {
             setEditingItem(null);
-            setFormData({ name: '', address: '', phone: '', email: '', contact: '', notes: '' });
+            setEditingItem(null);
+            setFormData({
+                name: '',
+                address: '',
+                phone: '',
+                email: '',
+                contact: '',
+                notes: '',
+                companyName: '',
+                village: '',
+                city: '',
+                saleType: '',
+                turn: '',
+                economicActivity: ''
+            });
         }
         setModalOpen(true);
     };
@@ -178,31 +204,65 @@ export default function ConsigneesPage() {
                 </div>
             </div>
 
-            <Modal isOpen={modalOpen} onClose={closeModal} title={editingItem ? 'Editar' : 'Nuevo'}>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div>
-                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Nombre *</label>
-                        <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
-                    </div>
-                    <div>
-                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Contacto</label>
-                        <input type="text" value={formData.contact} onChange={(e) => setFormData({ ...formData, contact: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                        <div>
-                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Teléfono</label>
-                            <input type="text" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+            <Modal isOpen={modalOpen} onClose={closeModal} title={editingItem ? 'Editar' : 'Nuevo'} size="4xl">
+                <form onSubmit={handleSubmit} className="space-y-6">
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                         <div className="col-span-1 md:col-span-2 lg:col-span-1">
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Nombre *</label>
+                            <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                         </div>
                         <div>
-                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
-                            <input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Razón Social</label>
+                            <input type="text" value={formData.companyName} onChange={(e) => setFormData({ ...formData, companyName: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                        </div>
+                        <div>
+                             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Contacto</label>
+                            <input type="text" value={formData.contact} onChange={(e) => setFormData({ ...formData, contact: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                        </div>
+
+                         <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Email</label>
+                            <input type="email" value={formData.email} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                        </div>
+                         <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Teléfono</label>
+                            <input type="text" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                        </div>
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Tipo de Venta</label>
+                            <input type="text" value={formData.saleType} onChange={(e) => setFormData({ ...formData, saleType: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Ciudad</label>
+                            <input type="text" value={formData.city} onChange={(e) => setFormData({ ...formData, city: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                        </div>
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Pueblo/Localidad</label>
+                            <input type="text" value={formData.village} onChange={(e) => setFormData({ ...formData, village: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                        </div>
+                         <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Giro</label>
+                            <input type="text" value={formData.turn} onChange={(e) => setFormData({ ...formData, turn: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                        </div>
+
+                         <div className="md:col-span-2">
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Actividad Económica</label>
+                            <input type="text" value={formData.economicActivity} onChange={(e) => setFormData({ ...formData, economicActivity: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                         </div>
                     </div>
+
                     <div>
-                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Dirección</label>
-                        <textarea value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} rows={2} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                        <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Dirección</label>
+                        <textarea value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} rows={2} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                     </div>
-                    <div className="flex justify-end gap-2 pt-4">
+
+                    <div>
+                         <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Notas</label>
+                        <textarea value={formData.notes} onChange={(e) => setFormData({ ...formData, notes: e.target.value })} rows={2} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                    </div>
+
+                    <div className="flex justify-end gap-2 border-t border-gray-200 pt-4 dark:border-gray-700">
                         <button type="button" onClick={closeModal} className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:text-gray-300 dark:hover:bg-gray-700">Cancelar</button>
                         <button type="submit" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">{editingItem ? 'Actualizar' : 'Crear'}</button>
                     </div>

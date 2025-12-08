@@ -31,6 +31,36 @@ export class CreateConsigneeDto {
     @IsOptional()
     @IsString()
     notes?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    companyName?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    village?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    city?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    saleType?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    turn?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    economicActivity?: string;
 }
 
 
@@ -65,5 +95,35 @@ export class UpdateConsigneeDto {
     @IsOptional()
     @IsString()
     notes?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    companyName?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    village?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    city?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    saleType?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    turn?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
+    economicActivity?: string;
 }
 
