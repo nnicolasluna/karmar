@@ -418,7 +418,7 @@ export default function EditWorkingPage() {
                         </h2>
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                     BL/Booking *
                                 </label>
                                 <input
@@ -426,39 +426,39 @@ export default function EditWorkingPage() {
                                     required
                                     value={formData.blBooking}
                                     onChange={(e) => setFormData({ ...formData, blBooking: e.target.value })}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                     Nave
                                 </label>
                                 <input
                                     type="text"
                                     value={formData.ship}
                                     onChange={(e) => setFormData({ ...formData, ship: e.target.value })}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                     Destino
                                 </label>
                                 <input
                                     type="text"
                                     value={formData.destiny}
                                     onChange={(e) => setFormData({ ...formData, destiny: e.target.value })}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 />
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                     Cliente
                                 </label>
                                 <select
                                     value={formData.clientId}
                                     onChange={(e) => setFormData({ ...formData, clientId: e.target.value })}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 >
                                     <option value="">Seleccionar cliente...</option>
                                     {clients.map((client) => (
@@ -469,13 +469,13 @@ export default function EditWorkingPage() {
                                 </select>
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                     Consignatario
                                 </label>
                                 <select
                                     value={formData.consigneeId}
                                     onChange={(e) => setFormData({ ...formData, consigneeId: e.target.value })}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 >
                                     <option value="">Seleccionar consignatario...</option>
                                     {consignees.map((item) => (
@@ -486,13 +486,13 @@ export default function EditWorkingPage() {
                                 </select>
                             </div>
                             <div>
-                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                     Estado
                                 </label>
                                 <select
                                     value={formData.state}
                                     onChange={(e) => setFormData({ ...formData, state: e.target.value })}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 >
                                     <option value="">Seleccionar estado...</option>
                                     <option value="CREADO">Creado</option>
@@ -648,13 +648,13 @@ export default function EditWorkingPage() {
                                     {/* Fila 1: Nombre, Descripción, Turno */}
                                     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Nombre del Servicio *
                                             </label>
                                             <select
                                                 value={services.find(s => s.name === currentService.name)?.id || ''}
                                                 onChange={handleServiceChange}
-                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                             >
                                                 <option value="">Seleccionar servicio...</option>
                                                 {services.map((service) => (
@@ -665,15 +665,15 @@ export default function EditWorkingPage() {
                                             </select>
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Descripción
                                             </label>
-                                            <div className="flex min-h-[30px] w-full items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-xs text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
+                                            <div className="flex min-h-[30px] w-full items-center rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300">
                                                 {currentService.description || 'Sin descripción'}
                                             </div>
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Turno
                                             </label>
                                             <input
@@ -681,7 +681,7 @@ export default function EditWorkingPage() {
                                                 value={currentService.turn}
                                                 onChange={(e) => setCurrentService({ ...currentService, turn: e.target.value })}
                                                 disabled={!currentService.name}
-                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                             />
                                         </div>
                                     </div>
@@ -689,7 +689,7 @@ export default function EditWorkingPage() {
                                     {/* Fila 2: Cantidad, Peso, Almacenamiento, Carga */}
                                     <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Cantidad
                                             </label>
                                             <input
@@ -697,11 +697,11 @@ export default function EditWorkingPage() {
                                                 value={currentService.quantity}
                                                 onChange={(e) => setCurrentService({ ...currentService, quantity: Number(e.target.value) })}
                                                 disabled={!currentService.name}
-                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                             />
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Peso (kg)
                                             </label>
                                             <input
@@ -710,11 +710,11 @@ export default function EditWorkingPage() {
                                                 value={currentService.weight}
                                                 onChange={(e) => setCurrentService({ ...currentService, weight: Number(e.target.value) })}
                                                 disabled={!currentService.name}
-                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                             />
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Almacenamiento (calculado)
                                             </label>
                                             <input
@@ -722,19 +722,19 @@ export default function EditWorkingPage() {
                                                 value={currentService.storage}
                                                 readOnly
                                                 disabled={!currentService.name}
-                                                className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-1.5 text-xs text-gray-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                                                className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-1.5 text-sm text-gray-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
                                                 placeholder="Se calcula automáticamente"
                                             />
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Carga
                                             </label>
                                             <select
                                                 value={currentService.chargeId}
                                                 onChange={(e) => setCurrentService({ ...currentService, chargeId: e.target.value })}
                                                 disabled={!currentService.name}
-                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                             >
                                                 <option value="">Seleccionar...</option>
                                                 {charges.map((item) => (
@@ -749,14 +749,14 @@ export default function EditWorkingPage() {
                                     {/* Fila 3: Tipo Contenedor, Marca, Fecha Recepción, Fecha Operación */}
                                     <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Tipo de Contenedor
                                             </label>
                                             <select
                                                 value={currentService.containerTypeId}
                                                 onChange={(e) => setCurrentService({ ...currentService, containerTypeId: e.target.value })}
                                                 disabled={!currentService.name}
-                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                             >
                                                 <option value="">Seleccionar...</option>
                                                 {containerTypes.map((item) => (
@@ -767,7 +767,7 @@ export default function EditWorkingPage() {
                                             </select>
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Marca Contenedor
                                             </label>
                                             <input
@@ -775,32 +775,32 @@ export default function EditWorkingPage() {
                                                 value={currentService.brandContainer}
                                                 onChange={(e) => setCurrentService({ ...currentService, brandContainer: e.target.value })}
                                                 disabled={!currentService.name}
-                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                             />
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Fecha Recepción
                                             </label>
                                             <DatePicker
                                                 selected={currentService.receptionDate ? new Date(currentService.receptionDate) : null}
                                                 onChange={(date) => setCurrentService({ ...currentService, receptionDate: date ? date.toISOString().split('T')[0] : '' })}
                                                 disabled={!currentService.name}
-                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 dateFormat="dd/MM/yyyy"
                                                 placeholderText="Seleccionar fecha"
                                                 locale={es}
                                             />
                                         </div>
                                         <div>
-                                            <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                            <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Fecha Operación
                                             </label>
                                             <DatePicker
                                                 selected={currentService.operationDate ? new Date(currentService.operationDate) : null}
                                                 onChange={(date) => setCurrentService({ ...currentService, operationDate: date ? date.toISOString().split('T')[0] : '' })}
                                                 disabled={!currentService.name}
-                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 dateFormat="dd/MM/yyyy"
                                                 placeholderText="Seleccionar fecha"
                                                 locale={es}
@@ -810,17 +810,17 @@ export default function EditWorkingPage() {
 
                                     {/* Fila 4: Detalles de Venta */}
                                     <div className="border-t border-gray-200 pt-4 mt-2 dark:border-gray-700">
-                                        <h4 className="text-xs font-medium text-gray-900 dark:text-white mb-3">Detalles de Venta</h4>
+                                        <h4 className="text-sm font-medium text-gray-900 dark:text-white mb-3">Detalles de Venta</h4>
                                         <div className="grid grid-cols-1 gap-4 md:grid-cols-6">
                                             <div>
-                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                     Tipo *
                                                 </label>
                                                 <select
                                                     value={currentService.type}
                                                     onChange={(e) => setCurrentService({ ...currentService, type: e.target.value })}
                                                     disabled={!currentService.name}
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 >
                                                     <option value="Service">Servicio</option>
                                                     <option value="Product">Producto</option>
@@ -828,14 +828,14 @@ export default function EditWorkingPage() {
                                                 </select>
                                             </div>
                                             <div>
-                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                     Categoría *
                                                 </label>
                                                 <select
                                                     value={currentService.category}
                                                     onChange={(e) => setCurrentService({ ...currentService, category: e.target.value })}
                                                     disabled={!currentService.name}
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 >
                                                     <option value="Initial">Inicial</option>
                                                     <option value="General">General</option>
@@ -844,14 +844,14 @@ export default function EditWorkingPage() {
                                                 </select>
                                             </div>
                                             <div>
-                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                     Estado *
                                                 </label>
                                                 <select
                                                     value={currentService.state}
                                                     onChange={(e) => setCurrentService({ ...currentService, state: e.target.value })}
                                                     disabled={!currentService.name}
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 >
                                                     <option value="CREADO">Creado</option>
                                                     <option value="EN_PROCESO">En Proceso</option>
@@ -860,7 +860,7 @@ export default function EditWorkingPage() {
                                                 </select>
                                             </div>
                                             <div>
-                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                     Valor Neto *
                                                 </label>
                                                 <input
@@ -869,11 +869,11 @@ export default function EditWorkingPage() {
                                                     value={currentService.netValue}
                                                     onChange={(e) => setCurrentService({ ...currentService, netValue: Number(e.target.value) })}
                                                     disabled={!currentService.name}
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 />
                                             </div>
                                             <div>
-                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                     IVA
                                                 </label>
                                                 <input
@@ -882,11 +882,11 @@ export default function EditWorkingPage() {
                                                     value={currentService.iva}
                                                     onChange={(e) => setCurrentService({ ...currentService, iva: Number(e.target.value) })}
                                                     disabled={!currentService.name}
-                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                                 />
                                             </div>
                                             <div>
-                                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                                     Valor Bruto
                                                 </label>
                                                 <input
@@ -894,7 +894,7 @@ export default function EditWorkingPage() {
                                                     value={currentService.grossValue}
                                                     readOnly
                                                     disabled
-                                                    className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-1.5 text-xs text-gray-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                                                    className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-1.5 text-sm text-gray-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
                                                 />
                                             </div>
                                         </div>
@@ -902,7 +902,7 @@ export default function EditWorkingPage() {
 
                                     {/* Notas */}
                                     <div>
-                                        <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                        <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
                                             Notas
                                         </label>
                                         <textarea
@@ -910,7 +910,7 @@ export default function EditWorkingPage() {
                                             onChange={(e) => setCurrentService({ ...currentService, notes: e.target.value })}
                                             rows={2}
                                             disabled={!currentService.name}
-                                            className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                            className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
                                             placeholder="Notas adicionales..."
                                         />
                                     </div>
