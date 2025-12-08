@@ -54,6 +54,11 @@ export class CreateClientDto {
     @ApiProperty({ required: false })
     @IsOptional()
     @IsString()
+    nitRuc?: string;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsString()
     turn?: string;
 
     @ApiProperty({ required: false })

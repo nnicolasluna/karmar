@@ -13,6 +13,7 @@ export interface Client {
     saleType?: string;
     turn?: string;
     economicActivity?: string;
+    nitRuc?: string;
 }
 
 export const clientsService = {

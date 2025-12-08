@@ -60,6 +60,11 @@ export class CreateConsigneeDto {
     @ApiPropertyOptional()
     @IsOptional()
     @IsString()
+    nitRuc?: string;
+
+    @ApiPropertyOptional()
+    @IsOptional()
+    @IsString()
     economicActivity?: string;
 }
 

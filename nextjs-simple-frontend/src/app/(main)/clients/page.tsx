@@ -14,7 +14,9 @@ export default function ClientsPage() {
     const [clients, setClients] = useState<Client[]>([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
+    const [viewModalOpen, setViewModalOpen] = useState(false);
     const [editingClient, setEditingClient] = useState<Client | null>(null);
+    const [viewingClient, setViewingClient] = useState<Client | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
     const [formData, setFormData] = useState({
@@ -29,6 +31,7 @@ export default function ClientsPage() {
         saleType: '',
         turn: '',
         economicActivity: '',
+        nitRuc: '',
     });
 
     useEffect(() => {
@@ -99,6 +102,7 @@ export default function ClientsPage() {
                 saleType: client.saleType || '',
                 turn: client.turn || '',
                 economicActivity: client.economicActivity || '',
+                nitRuc: client.nitRuc || '',
             });
         } else {
             setEditingClient(null);
@@ -113,10 +117,16 @@ export default function ClientsPage() {
                 city: '',
                 saleType: '',
                 turn: '',
-                economicActivity: ''
+                economicActivity: '',
+                nitRuc: '',
             });
         }
         setModalOpen(true);
+    };
+
+    const openViewModal = (client: Client) => {
+        setViewingClient(client);
+        setViewModalOpen(true);
     };
 
     const closeModal = () => {
@@ -133,7 +143,8 @@ export default function ClientsPage() {
             city: '',
             saleType: '',
             turn: '',
-            economicActivity: ''
+            economicActivity: '',
+            nitRuc: '',
         });
     };
 
@@ -201,7 +212,8 @@ export default function ClientsPage() {
                             {filteredClients.map((client) => (
                                 <tr
                                     key={client.id}
-                                    className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                                    onClick={() => openViewModal(client)}
+                                    className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50"
                                 >
                                     <td className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white">
                                         {client.name}
@@ -216,7 +228,10 @@ export default function ClientsPage() {
                                         <div className="flex justify-end gap-2">
                                             {canUpdate('clients') && (
                                                 <button
-                                                    onClick={() => openModal(client)}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        openModal(client);
+                                                    }}
                                                     className="rounded p-1 text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
                                                     title="Editar"
                                                 >
@@ -225,7 +240,10 @@ export default function ClientsPage() {
                                             )}
                                             {canDelete('clients') && (
                                                 <button
-                                                    onClick={() => handleDelete(client.id)}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDelete(client.id);
+                                                    }}
                                                     className="rounded p-1 text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20"
                                                     title="Eliminar"
                                                 >
@@ -277,6 +295,18 @@ export default function ClientsPage() {
                                 type="text"
                                 value={formData.companyName}
                                 onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
+                                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                            />
+                        </div>
+
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                NIT/RUC
+                            </label>
+                            <input
+                                type="text"
+                                value={formData.nitRuc}
+                                onChange={(e) => setFormData({ ...formData, nitRuc: e.target.value })}
                                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                             />
                         </div>
@@ -418,6 +448,76 @@ export default function ClientsPage() {
                 cancelText="Cancelar"
                 variant="danger"
             />
-        </div>
+
+            {/* View Modal */}
+            <Modal
+                isOpen={viewModalOpen}
+                onClose={() => setViewModalOpen(false)}
+                title="Detalles del Cliente"
+                size="2xl"
+            >
+                {viewingClient && (
+                    <>
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Nombre</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.name}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">NIT/RUC</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.nitRuc || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Razón Social</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.companyName || '-'}</p>
+                            </div>
+                             <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Contacto</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.contact || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Email</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.email || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Teléfono</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.phone || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Tipo de Venta</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.saleType || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Giro</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.turn || '-'}</p>
+                            </div>
+                            <div className="md:col-span-2 space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Actividad Económica</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.economicActivity || '-'}</p>
+                            </div>
+                            <div className="md:col-span-2 space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Dirección</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.address || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Ciudad</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.city || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Pueblo/Localidad</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingClient.village || '-'}</p>
+                            </div>
+                        </div>
+                        <div className="mt-8 flex justify-end">
+                            <button
+                                onClick={() => setViewModalOpen(false)}
+                                className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                            >
+                                Cerrar
+                            </button>
+                        </div>
+                    </>
+                )}
+            </Modal>        </div>
     );
 }

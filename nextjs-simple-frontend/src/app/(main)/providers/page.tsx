@@ -15,14 +15,16 @@ export default function ProvidersPage() {
     const [providers, setProviders] = useState<Provider[]>([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
+    const [viewModalOpen, setViewModalOpen] = useState(false);
     const [productsModalOpen, setProductsModalOpen] = useState(false);
     const [editingProvider, setEditingProvider] = useState<Provider | null>(null);
+    const [viewingProvider, setViewingProvider] = useState<Provider | null>(null);
     const [selectedProvider, setSelectedProvider] = useState<Provider | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
     const [formData, setFormData] = useState({
         name: '',
-        nit: '',
+        nitRuc: '',
         contact: '',
         address: '',
         companyName: '',
@@ -93,7 +95,7 @@ export default function ProvidersPage() {
             setEditingProvider(provider);
             setFormData({
                 name: provider.name,
-                nit: provider.nit || '',
+                nitRuc: provider.nitRuc || '',
                 contact: provider.contact || '',
                 address: provider.address || '',
                 companyName: provider.companyName || '',
@@ -109,7 +111,7 @@ export default function ProvidersPage() {
             setEditingProvider(null);
             setFormData({
                 name: '',
-                nit: '',
+                nitRuc: '',
                 contact: '',
                 address: '',
                 companyName: '',
@@ -125,6 +127,11 @@ export default function ProvidersPage() {
         setModalOpen(true);
     };
 
+    const openViewModal = (provider: Provider) => {
+        setViewingProvider(provider);
+        setViewModalOpen(true);
+    };
+
     const openProductsModal = (provider: Provider) => {
         setSelectedProvider(provider);
         setProductsModalOpen(true);
@@ -135,7 +142,7 @@ export default function ProvidersPage() {
         setEditingProvider(null);
         setFormData({
             name: '',
-            nit: '',
+            nitRuc: '',
             contact: '',
             address: '',
             companyName: '',
@@ -151,7 +158,7 @@ export default function ProvidersPage() {
 
     const filteredProviders = providers.filter(p =>
         p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.nit?.toLowerCase().includes(searchTerm.toLowerCase())
+        p.nitRuc?.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
     if (loading) {
@@ -202,7 +209,7 @@ export default function ProvidersPage() {
                                     Nombre
                                 </th>
                                 <th className="hidden px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 md:table-cell">
-                                    NIT
+                                    NIT/RUC
                                 </th>
                                 <th className="hidden px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-700 dark:text-gray-300 lg:table-cell">
                                     Contacto
@@ -216,13 +223,14 @@ export default function ProvidersPage() {
                             {filteredProviders.map((provider) => (
                                 <tr
                                     key={provider.id}
-                                    className="transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                                    onClick={() => openViewModal(provider)}
+                                    className="cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-gray-700/50"
                                 >
                                     <td className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white">
                                         {provider.name}
                                     </td>
                                     <td className="hidden px-4 py-3 text-sm text-gray-600 dark:text-gray-400 md:table-cell">
-                                        {provider.nit || '-'}
+                                        {provider.nitRuc || '-'}
                                     </td>
                                     <td className="hidden px-4 py-3 text-sm text-gray-600 dark:text-gray-400 lg:table-cell">
                                         {provider.contact || '-'}
@@ -230,7 +238,10 @@ export default function ProvidersPage() {
                                     <td className="px-4 py-3 text-right">
                                         <div className="flex justify-end gap-2">
                                             <button
-                                                onClick={() => openProductsModal(provider)}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    openProductsModal(provider);
+                                                }}
                                                 className="rounded p-1 text-purple-600 transition-colors hover:bg-purple-50 dark:hover:bg-purple-900/20"
                                                 title="Productos"
                                             >
@@ -238,7 +249,10 @@ export default function ProvidersPage() {
                                             </button>
                                             {canUpdate('providers') && (
                                                 <button
-                                                    onClick={() => openModal(provider)}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        openModal(provider);
+                                                    }}
                                                     className="rounded p-1 text-blue-600 transition-colors hover:bg-blue-50 dark:hover:bg-blue-900/20"
                                                     title="Editar"
                                                 >
@@ -247,7 +261,10 @@ export default function ProvidersPage() {
                                             )}
                                             {canDelete('providers') && (
                                                 <button
-                                                    onClick={() => handleDelete(provider.id)}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDelete(provider.id);
+                                                    }}
                                                     className="rounded p-1 text-red-600 transition-colors hover:bg-red-50 dark:hover:bg-red-900/20"
                                                     title="Eliminar"
                                                 >
@@ -306,12 +323,12 @@ export default function ProvidersPage() {
 
                         <div>
                             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                NIT
+                                NIT/RUC
                             </label>
                             <input
                                 type="text"
-                                value={formData.nit}
-                                onChange={(e) => setFormData({ ...formData, nit: e.target.value })}
+                                value={formData.nitRuc}
+                                onChange={(e) => setFormData({ ...formData, nitRuc: e.target.value })}
                                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                             />
                         </div>
@@ -463,6 +480,77 @@ export default function ProvidersPage() {
                 cancelText="Cancelar"
                 variant="danger"
             />
+
+            {/* View Modal */}
+            <Modal
+                isOpen={viewModalOpen}
+                onClose={() => setViewModalOpen(false)}
+                title="Detalles del Proveedor"
+                size="2xl"
+            >
+                {viewingProvider && (
+                    <>
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                             <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Nombre</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.name}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">NIT/RUC</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.nitRuc || '-'}</p>
+                            </div>
+                             <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Razón Social</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.companyName || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Contacto</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.contact || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Email</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.email || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Teléfono</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.phone || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Tipo de Venta</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.saleType || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Giro</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.turn || '-'}</p>
+                            </div>
+                            <div className="md:col-span-2 space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Actividad Económica</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.economicActivity || '-'}</p>
+                            </div>
+                            <div className="md:col-span-2 space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Dirección</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.address || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Ciudad</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.city || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Pueblo/Localidad</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingProvider.village || '-'}</p>
+                            </div>
+                        </div>
+                        <div className="mt-8 flex justify-end">
+                            <button
+                                onClick={() => setViewModalOpen(false)}
+                                className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                            >
+                                Cerrar
+                            </button>
+                        </div>
+                    </>
+                )}
+            </Modal>
         </div>
     );
 }

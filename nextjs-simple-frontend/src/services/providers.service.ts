@@ -3,7 +3,6 @@ import apiClient from './api';
 export interface Provider {
     id: string;
     name: string;
-    nit?: string;
     contact?: string;
     address?: string;
     companyName?: string;
@@ -14,6 +13,7 @@ export interface Provider {
     phone?: string;
     turn?: string;
     economicActivity?: string;
+    nitRuc?: string;
 }
 
 export const providersService = {

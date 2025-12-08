@@ -343,24 +343,24 @@ export default function NewWorkingPage() {
 
                             <div>
                                 <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    Nave *
+                                    BL/Booking *
                                 </label>
                                 <input
                                     type="text"
                                     required
-                                    value={formData.ship}
-                                    onChange={(e) => setFormData({ ...formData, ship: e.target.value })}
+                                    value={formData.blBooking}
+                                    onChange={(e) => setFormData({ ...formData, blBooking: e.target.value })}
                                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 />
                             </div>
                             <div>
                                 <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
-                                    BL/Booking
+                                    Nave
                                 </label>
                                 <input
                                     type="text"
-                                    value={formData.blBooking}
-                                    onChange={(e) => setFormData({ ...formData, blBooking: e.target.value })}
+                                    value={formData.ship}
+                                    onChange={(e) => setFormData({ ...formData, ship: e.target.value })}
                                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 />
                             </div>

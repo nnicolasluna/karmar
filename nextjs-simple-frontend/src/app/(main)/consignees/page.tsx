@@ -13,7 +13,9 @@ export default function ConsigneesPage() {
     const [items, setItems] = useState<Consignee[]>([]);
     const [loading, setLoading] = useState(true);
     const [modalOpen, setModalOpen] = useState(false);
+    const [viewModalOpen, setViewModalOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<Consignee | null>(null);
+    const [viewingItem, setViewingItem] = useState<Consignee | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
     const [deleteConfirm, setDeleteConfirm] = useState<{ isOpen: boolean; id: string | null }>({ isOpen: false, id: null });
     const [formData, setFormData] = useState({
@@ -29,6 +31,7 @@ export default function ConsigneesPage() {
         saleType: '',
         turn: '',
         economicActivity: '',
+        nitRuc: '',
     });
 
     useEffect(() => {
@@ -101,6 +104,7 @@ export default function ConsigneesPage() {
                 saleType: item.saleType || '',
                 turn: item.turn || '',
                 economicActivity: item.economicActivity || '',
+                nitRuc: item.nitRuc || '',
             });
         } else {
             setEditingItem(null);
@@ -117,10 +121,16 @@ export default function ConsigneesPage() {
                 city: '',
                 saleType: '',
                 turn: '',
-                economicActivity: ''
+                economicActivity: '',
+                nitRuc: ''
             });
         }
         setModalOpen(true);
+    };
+
+    const openViewModal = (item: Consignee) => {
+        setViewingItem(item);
+        setViewModalOpen(true);
     };
 
     const closeModal = () => {
@@ -174,19 +184,37 @@ export default function ConsigneesPage() {
                         </thead>
                         <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                             {filtered.map((item) => (
-                                <tr key={item.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                                <tr
+                                    key={item.id}
+                                    onClick={() => openViewModal(item)}
+                                    className="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50"
+                                >
                                     <td className="px-4 py-3 text-sm font-medium text-gray-900 dark:text-white">{item.name}</td>
                                     <td className="hidden px-4 py-3 text-sm text-gray-600 dark:text-gray-400 md:table-cell">{item.contact || '-'}</td>
                                     <td className="hidden px-4 py-3 text-sm text-gray-600 dark:text-gray-400 lg:table-cell">{item.phone || '-'}</td>
                                     <td className="px-4 py-3 text-right">
                                         <div className="flex justify-end gap-2">
                                             {canUpdate('consignees') && (
-                                                <button onClick={() => openModal(item)} className="rounded p-1 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20" title="Editar">
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        openModal(item);
+                                                    }}
+                                                    className="rounded p-1 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                                    title="Editar"
+                                                >
                                                     <HiPencil className="h-5 w-5" />
                                                 </button>
                                             )}
                                             {canDelete('consignees') && (
-                                                <button onClick={() => handleDelete(item.id)} className="rounded p-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" title="Eliminar">
+                                                <button
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleDelete(item.id);
+                                                    }}
+                                                    className="rounded p-1 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                                                    title="Eliminar"
+                                                >
                                                     <HiTrash className="h-5 w-5" />
                                                 </button>
                                             )}
@@ -214,6 +242,10 @@ export default function ConsigneesPage() {
                         <div>
                             <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Razón Social</label>
                             <input type="text" value={formData.companyName} onChange={(e) => setFormData({ ...formData, companyName: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+                        </div>
+                        <div>
+                            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">NIT/RUC</label>
+                            <input type="text" value={formData.nitRuc} onChange={(e) => setFormData({ ...formData, nitRuc: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
                         </div>
                         <div>
                              <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Contacto</label>
@@ -279,6 +311,76 @@ export default function ConsigneesPage() {
                 cancelText="Cancelar"
                 variant="danger"
             />
+
+            {/* View Modal */}
+            <Modal isOpen={viewModalOpen} onClose={() => setViewModalOpen(false)} title="Detalles del Consignatario" size="2xl">
+                {viewingItem && (
+                    <>
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Nombre</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.name}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">NIT/RUC</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.nitRuc || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Razón Social</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.companyName || '-'}</p>
+                            </div>
+                             <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Contacto</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.contact || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Email</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.email || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Teléfono</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.phone || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Tipo de Venta</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.saleType || '-'}</p>
+                            </div>
+                             <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Giro</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.turn || '-'}</p>
+                            </div>
+                            <div className="md:col-span-2 space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Actividad Económica</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.economicActivity || '-'}</p>
+                            </div>
+                             <div className="md:col-span-2 space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Dirección</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.address || '-'}</p>
+                            </div>
+                             <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Ciudad</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.city || '-'}</p>
+                            </div>
+                            <div className="space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Pueblo/Localidad</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.village || '-'}</p>
+                            </div>
+                             <div className="md:col-span-2 space-y-1">
+                                <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Notas</p>
+                                <p className="text-base font-medium text-gray-900 dark:text-white">{viewingItem.notes || '-'}</p>
+                            </div>
+                        </div>
+                         <div className="mt-8 flex justify-end">
+                            <button
+                                onClick={() => setViewModalOpen(false)}
+                                className="rounded-lg bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600"
+                            >
+                                Cerrar
+                            </button>
+                        </div>
+                    </>
+                )}
+            </Modal>
         </div>
     );
 }
