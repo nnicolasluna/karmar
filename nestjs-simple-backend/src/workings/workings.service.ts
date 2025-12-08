@@ -422,6 +422,11 @@ export class WorkingsService {
         if (data.operationDate) data.operationDate = new Date(data.operationDate);
         if (data.saleOrderDate) data.saleOrderDate = new Date(data.saleOrderDate);
 
+        // Calculate storage automatically
+        if (data.receptionDate && data.operationDate) {
+            data.storage = this.calculateStorageDays(data.receptionDate, data.operationDate);
+        }
+
         const sale = await this.prisma.workingSale.create({
             data,
             include: {
@@ -450,6 +455,16 @@ export class WorkingsService {
         if (data.receptionDate) data.receptionDate = new Date(data.receptionDate);
         if (data.operationDate) data.operationDate = new Date(data.operationDate);
         if (data.saleOrderDate) data.saleOrderDate = new Date(data.saleOrderDate);
+
+        // Recalculate storage if dates are being updated
+        // Need to get existing sale to check if we need to recalculate
+        const existingSale = await this.prisma.workingSale.findUnique({ where: { id } });
+        const receptionDate = data.receptionDate || existingSale?.receptionDate;
+        const operationDate = data.operationDate || existingSale?.operationDate;
+        
+        if (receptionDate && operationDate) {
+            data.storage = this.calculateStorageDays(receptionDate, operationDate);
+        }
 
         const sale = await this.prisma.workingSale.update({
             where: { id },
@@ -712,6 +727,12 @@ export class WorkingsService {
 
         // If we overflowed (e.g. ZZ -> AAA), add 'A' to start
         return 'A' + chars.join('');
+    }
+
+    private calculateStorageDays(receptionDate: Date, operationDate: Date): string {
+        const diffTime = operationDate.getTime() - receptionDate.getTime();
+        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+        return `${diffDays} días`;
     }
 
 }

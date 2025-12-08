@@ -58,26 +58,41 @@ model UserAccount {
 }
 
 model Client {
-  id           BigInt        @id @default(autoincrement())
-  name         String
-  country      String?
-  contact      String?
-  phone        String?
-  email        String?
-  workings     Working[]
-  workingSales WorkingSale[]
+  id               BigInt        @id @default(autoincrement())
+  name             String
+  country          String?
+  contact          String?
+  phone            String?
+  email            String?
+  companyName      String?       @map("company_name")
+  address          String?
+  village          String?
+  city             String?
+  saleType         String?       @map("sale_type")
+  turn             String?
+  economicActivity String?       @map("economic_activity")
+  workings         Working[]
+  workingSales     WorkingSale[]
 
   @@map("client")
   @@schema("public")
 }
 
 model Provider {
-  id       BigInt    @id @default(autoincrement())
-  name     String
-  nit      String?
-  contact  String?
-  address  String?
-  products Product[]
+  id               BigInt    @id @default(autoincrement())
+  name             String
+  nit              String?
+  contact          String?
+  address          String?
+  companyName      String?   @map("company_name")
+  village          String?
+  city             String?
+  saleType         String?   @map("sale_type")
+  email            String?
+  phone            String?
+  turn             String?
+  economicActivity String?   @map("economic_activity")
+  products         Product[]
 
   @@map("provider")
   @@schema("public")
@@ -107,14 +122,20 @@ model Service {
 }
 
 model Consignee {
-  id       BigInt    @id @default(autoincrement())
-  name     String
-  address  String?
-  phone    String?
-  email    String?
-  contact  String?
-  notes    String?
-  workings Working[]
+  id               BigInt    @id @default(autoincrement())
+  name             String
+  address          String?
+  phone            String?
+  email            String?
+  contact          String?
+  notes            String?
+  companyName      String?   @map("company_name")
+  village          String?
+  city             String?
+  saleType         String?   @map("sale_type")
+  turn             String?
+  economicActivity String?   @map("economic_activity")
+  workings         Working[]
 
   @@map("consignee")
   @@schema("public")

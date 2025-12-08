@@ -6,6 +6,14 @@ export interface Provider {
     nit?: string;
     contact?: string;
     address?: string;
+    companyName?: string;
+    village?: string;
+    city?: string;
+    saleType?: string;
+    email?: string;
+    phone?: string;
+    turn?: string;
+    economicActivity?: string;
 }
 
 export const providersService = {

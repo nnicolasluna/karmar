@@ -316,22 +316,64 @@ async function main() {
 
     const containerTypes = [
         {
-            name: "20' Standard",
-            description: 'Contenedor estándar de 20 pies',
-            material: 'Acero',
-            dimensions: '20x8x8.5 ft',
+            name: "20' DRY VAN",
+            description: '',
+            material: '',
+            dimensions: '',
         },
         {
-            name: "40' Standard",
-            description: 'Contenedor estándar de 40 pies',
-            material: 'Acero',
-            dimensions: '40x8x8.5 ft',
+            name: "40' DRY VAN",
+            description: '',
+            material: '',
+            dimensions: '',
         },
         {
-            name: "40' High Cube",
-            description: 'Contenedor de 40 pies altura extra',
-            material: 'Acero',
-            dimensions: '40x8x9.5 ft',
+            name: "20' HIGH CUBE",
+            description: '',
+            material: '',
+            dimensions: '',
+        },
+        {
+            name: "40' HIGH CUBE",
+            description: '',
+            material: '',
+            dimensions: '',
+        },
+        {
+            name: "20' OPEN TOP",
+            description: '',
+            material: '',
+            dimensions: '',
+        },
+        {
+            name: "40' OPEN TOP",
+            description: '',
+            material: '',
+            dimensions: '',
+        },
+        {
+            name: "20' REEFER",
+            description: '',
+            material: '',
+            dimensions: '',
+        },
+        {
+            name: "40' REEFER",
+            description: '',
+            material: '',
+            dimensions: '',
+        },
+        {
+            name: "20' FLAT RACK",
+            description: '',
+            material: '',
+            dimensions: '',
+        },
+        {
+            name: "40' FLAT RACK",
+            description: '',
+            material: '',
+            dimensions: '',
         },
     ];
 

@@ -20,6 +20,9 @@ const saleSchema = z.object({
     state: z.string().min(1, 'Estado es requerido'),
     notes: z.string().optional(),
     saleOrderDate: z.date().optional(),
+    receptionDate: z.date().optional(),
+    operationDate: z.date().optional(),
+    storage: z.string().optional(),
 });
 
 type SaleFormData = z.infer<typeof saleSchema>;
@@ -42,6 +45,13 @@ export default function WorkingSaleForm({
     const [selectedDate, setSelectedDate] = useState<Date | null>(
         initialData?.saleOrderDate ? new Date(initialData.saleOrderDate) : new Date()
     );
+    const [receptionDate, setReceptionDate] = useState<Date | null>(
+        initialData?.receptionDate ? new Date(initialData.receptionDate) : null
+    );
+    const [operationDate, setOperationDate] = useState<Date | null>(
+        initialData?.operationDate ? new Date(initialData.operationDate) : null
+    );
+    const [storage, setStorage] = useState<string>(initialData?.storage || '');
 
     const {
         register,
@@ -60,8 +70,23 @@ export default function WorkingSaleForm({
             grossValue: 0,
             state: 'CREADO',
             notes: '',
+            storage: '',
         },
     });
+
+    // Calculate storage when dates change
+    useEffect(() => {
+        if (receptionDate && operationDate) {
+            const diffTime = operationDate.getTime() - receptionDate.getTime();
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            const storageValue = `${diffDays} días`;
+            setStorage(storageValue);
+            setValue('storage', storageValue);
+        } else {
+            setStorage('');
+            setValue('storage', '');
+        }
+    }, [receptionDate, operationDate, setValue]);
 
     useEffect(() => {
         const fetchServices = async () => {
@@ -99,6 +124,9 @@ export default function WorkingSaleForm({
                 state: data.state,
                 notes: data.notes || '',
                 saleOrderDate: selectedDate?.toISOString() || new Date().toISOString(),
+                receptionDate: receptionDate?.toISOString() || null,
+                operationDate: operationDate?.toISOString() || null,
+                storage: data.storage || null,
                 clientId: null,
             };
 
@@ -168,6 +196,50 @@ export default function WorkingSaleForm({
                     />
                 </div>
 
+                {/* Fecha de Recepción */}
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Fecha de Recepción
+                    </label>
+                    <DatePicker
+                        selected={receptionDate}
+                        onChange={(date) => setReceptionDate(date)}
+                        dateFormat="dd/MM/yyyy"
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        placeholderText="Seleccione fecha"
+                        isClearable
+                    />
+                </div>
+
+                {/* Fecha de Operación */}
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Fecha de Operación
+                    </label>
+                    <DatePicker
+                        selected={operationDate}
+                        onChange={(date) => setOperationDate(date)}
+                        dateFormat="dd/MM/yyyy"
+                        className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 shadow-sm focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                        placeholderText="Seleccione fecha"
+                        isClearable
+                    />
+                </div>
+
+                {/* Almacenamiento (calculado) */}
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                        Almacenamiento (calculado)
+                    </label>
+                    <input
+                        type="text"
+                        value={storage}
+                        readOnly
+                        className="block w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-gray-600 shadow-sm dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                        placeholder="Se calcula automáticamente"
+                    />
+                </div>
+
                 {/* Tipo */}
                 <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
@@ -223,6 +295,9 @@ export default function WorkingSaleForm({
                         <p className="mt-1 text-sm text-red-600">{errors.state.message}</p>
                     )}
                 </div>
+
+                {/* Empty slot for grid alignment */}
+                <div></div>
 
                 {/* Valor Neto */}
                 <div>

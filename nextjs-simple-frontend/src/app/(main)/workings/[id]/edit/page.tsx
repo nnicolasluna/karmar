@@ -108,6 +108,20 @@ export default function EditWorkingPage() {
         setCurrentService((prev) => ({ ...prev, grossValue: gross }));
     }, [currentService.netValue, currentService.iva]);
 
+    // Auto-calculate storage when dates change
+    useEffect(() => {
+        if (currentService.receptionDate && currentService.operationDate) {
+            const reception = new Date(currentService.receptionDate);
+            const operation = new Date(currentService.operationDate);
+            const diffTime = operation.getTime() - reception.getTime();
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            const storageValue = `${diffDays} días`;
+            setCurrentService((prev) => ({ ...prev, storage: storageValue }));
+        } else {
+            setCurrentService((prev) => ({ ...prev, storage: '' }));
+        }
+    }, [currentService.receptionDate, currentService.operationDate]);
+
     const loadData = async () => {
         try {
             const [workingData, clientsData, consigneesData, servicesData, containerTypesData, chargesData] = await Promise.all([
@@ -523,7 +537,7 @@ export default function EditWorkingPage() {
                                                     Peso
                                                 </th>
                                                 <th scope="col" className="px-4 py-2 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
-                                                    Días
+                                                    Almacenamiento
                                                 </th>
                                                 <th scope="col" className="px-4 py-2 text-right text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
                                                     Acciones
@@ -702,14 +716,15 @@ export default function EditWorkingPage() {
                                         </div>
                                         <div>
                                             <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
-                                                Almacenamiento
+                                                Almacenamiento (calculado)
                                             </label>
                                             <input
                                                 type="text"
                                                 value={currentService.storage}
-                                                onChange={(e) => setCurrentService({ ...currentService, storage: e.target.value })}
+                                                readOnly
                                                 disabled={!currentService.name}
-                                                className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none disabled:bg-gray-100 disabled:text-gray-400 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                                                className="w-full rounded-md border border-gray-300 bg-gray-50 px-3 py-1.5 text-xs text-gray-600 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                                                placeholder="Se calcula automáticamente"
                                             />
                                         </div>
                                         <div>

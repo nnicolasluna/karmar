@@ -8,6 +8,12 @@ export interface Consignee {
     email?: string;
     contact?: string;
     notes?: string;
+    companyName?: string;
+    village?: string;
+    city?: string;
+    saleType?: string;
+    turn?: string;
+    economicActivity?: string;
 }
 
 export const consigneesService = {
