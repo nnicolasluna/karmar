@@ -218,19 +218,19 @@ async function main() {
     const providers = [
         {
             name: 'Transportes del Norte',
-            nit: '1029384756',
+            nitRuc: '1029384756',
             contact: 'Mario Rojas',
             address: 'Av. Principal 123, La Paz',
         },
         {
             name: 'Servicios Portuarios SA',
-            nit: '9876543210',
+            nitRuc: '9876543210',
             contact: 'Carmen López',
             address: 'Puerto de Arica, Chile',
         },
         {
             name: 'Almacenes Seguros',
-            nit: '5647382910',
+            nitRuc: '5647382910',
             contact: 'Diego Martínez',
             address: 'Zona Industrial, Cochabamba',
         },

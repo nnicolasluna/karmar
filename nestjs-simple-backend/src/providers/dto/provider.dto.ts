@@ -6,11 +6,6 @@ export class CreateProviderDto {
     @IsString()
     name: string;
 
-    @ApiPropertyOptional({ example: '123456789-0' })
-    @IsString()
-    @IsOptional()
-    nit?: string;
-
     @ApiPropertyOptional({ example: 'Juan Pérez' })
     @IsString()
     @IsOptional()
@@ -55,6 +50,11 @@ export class CreateProviderDto {
     @IsString()
     @IsOptional()
     turn?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    nitRuc?: string;
 
     @ApiPropertyOptional()
     @IsString()
@@ -68,11 +68,6 @@ export class UpdateProviderDto {
     @IsOptional()
     name?: string;
 
-    @ApiPropertyOptional({ example: '123456789-0' })
-    @IsString()
-    @IsOptional()
-    nit?: string;
-
     @ApiPropertyOptional({ example: 'Juan Pérez' })
     @IsString()
     @IsOptional()
@@ -117,6 +112,11 @@ export class UpdateProviderDto {
     @IsString()
     @IsOptional()
     turn?: string;
+
+    @ApiPropertyOptional()
+    @IsString()
+    @IsOptional()
+    nitRuc?: string;
 
     @ApiPropertyOptional()
     @IsString()

@@ -14,6 +14,7 @@ export interface Consignee {
     saleType?: string;
     turn?: string;
     economicActivity?: string;
+    nitRuc?: string;
 }
 
 export const consigneesService = {

@@ -419,26 +419,25 @@ export default function EditWorkingPage() {
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
-                                    Nave *
+                                    BL/Booking *
                                 </label>
                                 <input
                                     type="text"
                                     required
-                                    value={formData.ship}
-                                    onChange={(e) => setFormData({ ...formData, ship: e.target.value })}
-                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
-                                />
-                            </div>
-
-                            <div>
-                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
-                                    BL/Booking
-                                </label>
-                                <input
-                                    type="text"
                                     value={formData.blBooking}
                                     onChange={(e) => setFormData({ ...formData, blBooking: e.target.value })}
                                     className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                />
+                            </div>
+                            <div>
+                                <label className="mb-1 block text-xs font-medium text-gray-700 dark:text-gray-300">
+                                    Nave
+                                </label>
+                                <input
+                                    type="text"
+                                    value={formData.ship}
+                                    onChange={(e) => setFormData({ ...formData, ship: e.target.value })}
+                                    className="w-full rounded-md border border-gray-300 px-3 py-1.5 text-xs focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white"
                                 />
                             </div>
                             <div>
