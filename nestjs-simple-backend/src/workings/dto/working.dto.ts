@@ -140,6 +140,16 @@ export class CreateWorkingSaleDto {
     @IsOptional()
     @IsInt()
     chargeId?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsNumber()
+    storageCostDay?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsNumber()
+    totalStorageCost?: number;
 }
 
 export class UpdateWorkingSaleDto {
@@ -242,6 +252,16 @@ export class UpdateWorkingSaleDto {
     @IsOptional()
     @IsInt()
     chargeId?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsNumber()
+    storageCostDay?: number;
+
+    @ApiProperty({ required: false })
+    @IsOptional()
+    @IsNumber()
+    totalStorageCost?: number;
 }
 
 export class CreateWorkingDto {
