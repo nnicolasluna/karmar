@@ -128,8 +128,7 @@ const [isSubmitting, setIsSubmitting] = useState(false);
         try {
             setIsSubmitting(true);
 
-            const payload = {
-                workingId: Number(workingId),
+            const basePayload = {
                 productId: Number(data.productId),
                 netValue: Number(data.netValue),
                 iva: Number(data.iva),
@@ -141,10 +140,16 @@ const [isSubmitting, setIsSubmitting] = useState(false);
             };
 
             if (initialData) {
-                await apiClient.patch(`/workings/purchases/${initialData.id}`, payload);
+                // Para actualización: Solo basePayload (sin workingId)
+                await apiClient.patch(`/workings/purchases/${initialData.id}`, basePayload);
                 toast.success('Compra actualizada exitosamente');
             } else {
-                await apiClient.post('/workings/purchases', payload);
+                // Para creación: basePayload + workingId
+                const createPayload = {
+                    ...basePayload,
+                    workingId: Number(workingId),
+                };
+                await apiClient.post('/workings/purchases', createPayload);
                 toast.success('Compra creada exitosamente');
             }
 
@@ -152,10 +157,14 @@ const [isSubmitting, setIsSubmitting] = useState(false);
         } catch (error: any) {
             console.error('Error:', error);
             const errorMessage = error.response?.data?.message;
+            
             if (Array.isArray(errorMessage)) {
                 errorMessage.forEach((msg: string) => toast.error(msg));
+            } else if (typeof errorMessage === 'string') {
+                toast.error(errorMessage);
             } else {
-                toast.error(errorMessage || 'Error al guardar la compra');
+                // Fallback para objetos u otros tipos
+                toast.error('Error al guardar la compra');
             }
         } finally {
             setIsSubmitting(false);

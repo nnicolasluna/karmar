@@ -139,8 +139,12 @@ export default function TransactionDetailModal({
                                                     <p className="text-sm text-gray-900 dark:text-white">{saleData?.weight ? `${saleData.weight} kg` : '-'}</p>
                                                 </div>
                                                 <div>
-                                                    <label className="text-xs text-gray-500 dark:text-gray-400">Almacenamiento</label>
-                                                    <p className="text-sm text-gray-900 dark:text-white">{saleData?.storage || '-'}</p>
+                                                    <label className="text-xs text-gray-500 dark:text-gray-400">Almacenamiento ({saleData?.storage || '0 días'})</label>
+                                                    <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                                                        {(saleData?.totalStorageCost && Number(saleData.totalStorageCost) > 0) 
+                                                            ? formatCurrency(Number(saleData.totalStorageCost))
+                                                            : formatCurrency(0)}
+                                                    </p>
                                                 </div>
                                                 <div>
                                                     <label className="text-xs text-gray-500 dark:text-gray-400">Carga</label>

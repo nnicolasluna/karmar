@@ -34,6 +34,9 @@ interface ServiceSale {
     containerTypeId: string;
     chargeId: string;
     notes: string;
+    storageCostDay?: number;
+    totalStorageCost?: number;
+    hasStorageCost?: boolean;
     // Campos de venta
     type: string;
     category: string;
@@ -91,6 +94,9 @@ export default function EditWorkingPage() {
         containerTypeId: '',
         chargeId: '',
         notes: '',
+        storageCostDay: 0,
+        totalStorageCost: 0,
+        hasStorageCost: false,
         type: 'Service',
         category: 'General',
         netValue: 0,
@@ -104,23 +110,39 @@ export default function EditWorkingPage() {
     }, [id]);
 
     useEffect(() => {
-        const gross = Number(currentService.netValue || 0) + Number(currentService.iva || 0);
+        const netWithStorage = Number(currentService.netValue || 0) + Number(currentService.totalStorageCost || 0);
+        const gross = netWithStorage + Number(currentService.iva || 0);
         setCurrentService((prev) => ({ ...prev, grossValue: gross }));
-    }, [currentService.netValue, currentService.iva]);
+    }, [currentService.netValue, currentService.iva, currentService.totalStorageCost]);
 
     // Auto-calculate storage when dates change
     useEffect(() => {
         if (currentService.receptionDate && currentService.operationDate) {
             const reception = new Date(currentService.receptionDate);
             const operation = new Date(currentService.operationDate);
-            const diffTime = operation.getTime() - reception.getTime();
+            const diffTime = Math.abs(operation.getTime() - reception.getTime());
             const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+            
+            let totalStorage = 0;
+            if (currentService.hasStorageCost && currentService.storageCostDay) {
+                const billableDays = Math.max(0, diffDays - 2);
+                totalStorage = billableDays * currentService.storageCostDay;
+            }
+
             const storageValue = `${diffDays} días`;
-            setCurrentService((prev) => ({ ...prev, storage: storageValue }));
+            setCurrentService((prev) => ({ 
+                ...prev, 
+                storage: storageValue,
+                totalStorageCost: totalStorage 
+            }));
         } else {
-            setCurrentService((prev) => ({ ...prev, storage: '' }));
+            setCurrentService((prev) => ({ 
+                ...prev, 
+                storage: '',
+                totalStorageCost: 0 
+            }));
         }
-    }, [currentService.receptionDate, currentService.operationDate]);
+    }, [currentService.receptionDate, currentService.operationDate, currentService.hasStorageCost, currentService.storageCostDay]);
 
     const loadData = async () => {
         try {
@@ -176,6 +198,9 @@ export default function EditWorkingPage() {
                         containerTypeId: sale.containerTypeId?.toString() || '',
                         chargeId: sale.chargeId?.toString() || '',
                         notes: sale.notes || '',
+                        storageCostDay: sale.storageCostDay ? Number(sale.storageCostDay) : 0,
+                        totalStorageCost: sale.totalStorageCost ? Number(sale.totalStorageCost) : 0,
+                        hasStorageCost: !!(sale.storageCostDay && Number(sale.storageCostDay) > 0),
                         type: sale.type || 'Service',
                         category: sale.category || 'General',
                         netValue: Number(sale.netValue || 0),
@@ -273,6 +298,9 @@ export default function EditWorkingPage() {
             containerTypeId: '',
             chargeId: '',
             notes: '',
+            storageCostDay: 0,
+            totalStorageCost: 0,
+            hasStorageCost: false,
             type: 'Service',
             category: 'General',
             netValue: 0,
@@ -358,6 +386,8 @@ export default function EditWorkingPage() {
                     storage: service.storage || undefined,
                     containerTypeId: service.containerTypeId ? Number(service.containerTypeId) : undefined,
                     chargeId: service.chargeId ? Number(service.chargeId) : undefined,
+                    storageCostDay: service.storageCostDay ? Number(service.storageCostDay) : undefined,
+                    totalStorageCost: service.totalStorageCost ? Number(service.totalStorageCost) : undefined,
                 };
             });
 
@@ -806,6 +836,65 @@ export default function EditWorkingPage() {
                                                 locale={es}
                                             />
                                         </div>
+                                    </div>
+
+                                    {/* Costos de Almacenamiento */}
+                                    <div className="border-t border-gray-200 pt-4 mt-2 dark:border-gray-700">
+                                        <div className="flex items-center gap-2 mb-4">
+                                            <input
+                                                type="checkbox"
+                                                id="hasStorageCost"
+                                                checked={currentService.hasStorageCost || false}
+                                                onChange={(e) => setCurrentService({ ...currentService, hasStorageCost: e.target.checked })}
+                                                disabled={!currentService.name}
+                                                className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700"
+                                            />
+                                            <label htmlFor="hasStorageCost" className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                Aplicar costo de almacenamiento
+                                            </label>
+                                        </div>
+
+                                        {currentService.hasStorageCost && (
+                                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                                <div>
+                                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                        Costo diario
+                                                    </label>
+                                                    <div className="relative">
+                                                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                                            <span className="text-gray-500 sm:text-sm">$</span>
+                                                        </div>
+                                                        <input
+                                                            type="number"
+                                                            step="0.01"
+                                                            value={currentService.storageCostDay || ''}
+                                                            onChange={(e) => setCurrentService({ ...currentService, storageCostDay: Number(e.target.value) })}
+                                                            className="block w-full rounded-md border border-gray-300 pl-7 px-3 py-1.5 text-sm focus:border-blue-500 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-white"
+                                                            placeholder="0.00"
+                                                        />
+                                                    </div>
+                                                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                                        Se aplica a partir del 3er día.
+                                                    </p>
+                                                </div>
+                                                <div>
+                                                    <label className="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">
+                                                        Costo Total Almacenamiento
+                                                    </label>
+                                                    <div className="relative">
+                                                        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                                            <span className="text-gray-500 sm:text-sm">$</span>
+                                                        </div>
+                                                        <input
+                                                            type="number"
+                                                            value={currentService.totalStorageCost || 0}
+                                                            readOnly
+                                                            className="block w-full rounded-md border border-gray-300 bg-gray-50 pl-7 px-3 py-1.5 text-sm text-gray-500 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-400"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Fila 4: Detalles de Venta */}
