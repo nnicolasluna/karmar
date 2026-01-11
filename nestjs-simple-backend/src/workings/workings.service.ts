@@ -427,6 +427,14 @@ export class WorkingsService {
             data.storage = this.calculateStorageDays(data.receptionDate, data.operationDate);
         }
 
+        // Handle storage cost fields - ensure proper decimal conversion
+        if (data.storageCostDay !== undefined && data.storageCostDay !== null) {
+            data.storageCostDay = Number(data.storageCostDay);
+        }
+        if (data.totalStorageCost !== undefined && data.totalStorageCost !== null) {
+            data.totalStorageCost = Number(data.totalStorageCost);
+        }
+
         const sale = await this.prisma.workingSale.create({
             data,
             include: {
@@ -464,6 +472,14 @@ export class WorkingsService {
         
         if (receptionDate && operationDate) {
             data.storage = this.calculateStorageDays(receptionDate, operationDate);
+        }
+
+        // Handle storage cost fields if provided - ensure proper decimal conversion
+        if (data.storageCostDay !== undefined && data.storageCostDay !== null) {
+            data.storageCostDay = Number(data.storageCostDay);
+        }
+        if (data.totalStorageCost !== undefined && data.totalStorageCost !== null) {
+            data.totalStorageCost = Number(data.totalStorageCost);
         }
 
         const sale = await this.prisma.workingSale.update({

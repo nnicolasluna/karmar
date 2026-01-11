@@ -1,11 +1,14 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '@/prisma/prisma.service';
 import { LoginDto, RegisterDto } from './dto/auth.dto';
 
+
 @Injectable()
 export class AuthService {
+    private readonly logger = new Logger(AuthService.name);
+
     constructor(
         private prisma: PrismaService,
         private jwtService: JwtService,
@@ -72,7 +75,7 @@ export class AuthService {
 
     async login(loginDto: LoginDto) {
         // Find user with role - try by email OR username
-        let user = await this.prisma.userAccount.findUnique({
+        let user: any = await this.prisma.userAccount.findUnique({
             where: { email: loginDto.email },
             include: {
                 role: true,
@@ -100,8 +103,28 @@ export class AuthService {
         );
 
         if (!isPasswordValid) {
+            // Increment failed login attempts
+            const currentAttempts = (user['failedLoginAttempts'] || 0) + 1;
+            
+            await this.prisma.userAccount.update({
+                where: { id: user.id },
+                data: {
+                    failedLoginAttempts: currentAttempts,
+                    lastFailedLoginAt: new Date(),
+                } as any, // Cast to any to avoid TS errors
+            });
+            
             throw new UnauthorizedException('Invalid credentials');
         }
+
+        // Reset failed login attempts on successful login
+        await this.prisma.userAccount.update({
+            where: { id: user.id },
+            data: {
+                failedLoginAttempts: 0,
+                lastFailedLoginAt: null,
+            } as any, // Cast to any to avoid TS errors
+        });
 
         // Generate JWT
         const payload = {
@@ -133,6 +156,8 @@ export class AuthService {
             },
         };
     }
+
+
 
     async getProfile(userId: bigint) {
         const user = await this.prisma.userAccount.findUnique({

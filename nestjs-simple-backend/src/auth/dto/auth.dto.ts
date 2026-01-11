@@ -8,9 +8,9 @@ export class LoginDto {
 
     @ApiProperty({ example: 'admin123' })
     @IsString()
-    @MinLength(6)
     password: string;
 }
+
 
 export class RegisterDto {
     @ApiProperty({ example: 'user@karmar.com' })
