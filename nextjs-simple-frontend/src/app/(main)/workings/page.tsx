@@ -638,13 +638,20 @@ export default function WorkingsPage() {
                                                     >
                                                         <HiEye className="h-4 w-4" />
                                                     </Link>
-                                                    <button
-                                                        onClick={() => handleDownloadPdf(working.id, working.workingNumber || working.id)}
-                                                        className="rounded-md p-1 text-orange-600 transition-colors hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-900/20"
-                                                        title="Descargar PDF"
-                                                    >
-                                                        <HiDownload className="h-4 w-4" />
-                                                    </button>
+                                                    {working.state === 'FINALIZADO' && (
+                                                        <button
+                                                            onClick={() =>
+                                                                handleDownloadPdf(
+                                                                    working.id,
+                                                                    working.workingNumber || working.id
+                                                                )
+                                                            }
+                                                            className="rounded-md p-1 text-orange-600 transition-colors hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-900/20"
+                                                            title="Descargar PDF"
+                                                        >
+                                                            <HiDownload className="h-4 w-4" />
+                                                        </button>
+                                                    )}
                                                     {canViewFinancial('workings') && (
                                                         <>
                                                             <button
