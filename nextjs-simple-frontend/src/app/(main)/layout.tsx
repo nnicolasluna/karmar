@@ -19,7 +19,7 @@ import {
     HiLogout,
     HiCollection,
 } from 'react-icons/hi';
-import { FaBox, FaWarehouse, FaFileInvoiceDollar } from 'react-icons/fa';
+import { FaBox, FaWarehouse, FaFileInvoiceDollar, FaFileInvoice } from 'react-icons/fa';
 
 export default function DashboardLayout({
     children,
@@ -62,6 +62,7 @@ export default function DashboardLayout({
     const menuItems = [
         { label: 'Inicio', href: '/dashboard', icon: HiHome, view: 'dashboard' },
         { label: 'Workings', href: '/workings', icon: FaBox, view: 'workings' },
+        { label: 'Comprobantes', href: '/comprobantes', icon: FaFileInvoice, view: 'comprobantes', roleRequired: 'Administrador' },
         { label: 'Clientes', href: '/clients', icon: HiUserGroup, view: 'clients' },
         { label: 'Proveedores', href: '/providers', icon: HiTruck, view: 'providers' },
         { label: 'Consignatarios', href: '/consignees', icon: HiOfficeBuilding, view: 'consignees' },
@@ -108,7 +109,12 @@ export default function DashboardLayout({
 
                 {/* Navigation */}
                 <nav className="flex-1 space-y-1 overflow-y-auto p-3">
-                    {menuItems.map((item) => {
+                    {menuItems.map((item: any) => {
+                        // Filter by role if roleRequired is set
+                        if (item.roleRequired && user?.role?.name !== item.roleRequired) {
+                            return null;
+                        }
+
                         const Icon = item.icon;
                         const isActive = pathname === item.href;
                         return (

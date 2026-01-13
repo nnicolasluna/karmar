@@ -13,6 +13,7 @@ import { DashboardModule } from './dashboard/dashboard.module';
 import { ProductsModule } from './products/products.module';
 import { ContainerTypesModule } from './container-types/container-types.module';
 import { ChargesModule } from './charges/charges.module';
+import { ComprobantesModule } from './comprobantes/comprobantes.module';
 
 @Module({
     imports: [
@@ -30,6 +31,7 @@ import { ChargesModule } from './charges/charges.module';
         ProductsModule,
         ContainerTypesModule,
         ChargesModule,
+        ComprobantesModule,
     ],
 })
 export class AppModule { }

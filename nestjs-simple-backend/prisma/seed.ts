@@ -19,6 +19,7 @@ async function main() {
             accessPrivileges: JSON.stringify([
                 'dashboard',
                 'workings',
+                'comprobantes',
                 'clients',
                 'providers',
                 'consignees',
