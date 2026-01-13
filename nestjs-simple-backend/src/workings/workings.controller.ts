@@ -55,6 +55,24 @@ export class WorkingsController {
         return this.workingsService.findOne(BigInt(id));
     }
 
+    @Get(':id/pdf')
+    @ApiOperation({ summary: 'Get working PDF report' })
+    async getPdf(@Param('id', ParseIntPipe) id: number, @Res() res: Response) {
+        try {
+            const working = await this.workingsService.findOne(BigInt(id));
+            const buffer = await this.exportService.generateWorkingPdf(working);
+
+            const filename = `working_${working.workingNumber || working.id}.pdf`;
+
+            res.setHeader('Content-Type', 'application/pdf');
+            res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+            res.send(buffer);
+        } catch (error) {
+            console.error('Error generating PDF:', error);
+            res.status(500).send('Error generating PDF: ' + error.message);
+        }
+    }
+
     @Patch(':id')
     @ApiOperation({ summary: 'Update working' })
     update(
@@ -140,9 +158,9 @@ export class WorkingsController {
             const workings = await this.workingsService.findAll(filters);
             const buffer = await this.exportService.exportToExcel(workings);
             console.log('Excel generated, size:', buffer.length);
-            
+
             const filename = `workings_export_${new Date().toISOString().split('T')[0]}.xlsx`;
-            
+
             res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
             res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
             res.send(buffer);
@@ -161,9 +179,9 @@ export class WorkingsController {
             const workings = await this.workingsService.findAll(filters);
             const buffer = await this.exportService.exportToPdf(workings);
             console.log('PDF generated, size:', buffer.length);
-            
+
             const filename = `workings_export_${new Date().toISOString().split('T')[0]}.pdf`;
-            
+
             res.setHeader('Content-Type', 'application/pdf');
             res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
             res.send(buffer);

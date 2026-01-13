@@ -30,6 +30,13 @@ export const workingsService = {
         return data;
     },
 
+    async getWorkingPdf(id: string): Promise<Blob> {
+        const { data } = await apiClient.get(`/workings/${id}/pdf`, {
+            responseType: 'blob',
+        });
+        return data;
+    },
+
     async getById(id: string): Promise<Working> {
         const { data } = await apiClient.get<Working>(`/workings/${id}`);
         return data;

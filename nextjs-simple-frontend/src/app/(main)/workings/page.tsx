@@ -55,7 +55,7 @@ export default function WorkingsPage() {
             setLoading(true);
             const activeFilters = filtersOverride || filters;
             const queryFilters: any = {};
-            
+
             if (activeFilters.receptionDate) {
                 // Fix date timezone issue by sending YYYY-MM-DD string based on local date
                 const date = activeFilters.receptionDate;
@@ -155,7 +155,7 @@ export default function WorkingsPage() {
         try {
             // Build query params from current filters
             const queryFilters: any = {};
-            
+
             if (filters.receptionDate) {
                 const date = filters.receptionDate;
                 const year = date.getFullYear();
@@ -184,10 +184,10 @@ export default function WorkingsPage() {
         } catch (error: any) {
             console.error('Error exporting to Excel:', error);
             // Axios error handling
-            const errorMessage = error.response?.data instanceof Blob 
-                ? await error.response.data.text() 
+            const errorMessage = error.response?.data instanceof Blob
+                ? await error.response.data.text()
                 : error.response?.data?.message || error.message || 'Error al exportar a Excel';
-                
+
             toast.error(errorMessage);
         }
     };
@@ -196,7 +196,7 @@ export default function WorkingsPage() {
         try {
             // Build query params from current filters
             const queryFilters: any = {};
-            
+
             if (filters.receptionDate) {
                 const date = filters.receptionDate;
                 const year = date.getFullYear();
@@ -221,10 +221,35 @@ export default function WorkingsPage() {
             toast.success('Exportado a PDF exitosamente');
         } catch (error: any) {
             console.error('Error exporting to PDF:', error);
-            const errorMessage = error.response?.data instanceof Blob 
-                ? await error.response.data.text() 
+            const errorMessage = error.response?.data instanceof Blob
+                ? await error.response.data.text()
                 : error.response?.data?.message || error.message || 'Error al exportar a PDF';
             toast.error(errorMessage);
+        }
+    };
+
+    const handleDownloadPdf = async (id: string, workingNumber: string) => {
+        try {
+            const toastId = toast.loading('Generando PDF...');
+            const blob = await workingsService.getWorkingPdf(id);
+            const url = window.URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            // The user requested to open in new tab or download. 
+            // Since the backend sends "inline", window.open is better for "viewing".
+            // But if we want to force download we use the anchor tag.
+            // Let's open in new tab as requested "Abrir el PDF en una nueva pestaña"
+
+            window.open(url, '_blank');
+
+            // Cleanup
+            setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+
+            toast.dismiss(toastId);
+            toast.success('PDF generado exitosamente');
+        } catch (error: any) {
+            console.error('Error downloading PDF:', error);
+            toast.error('Error al generar PDF');
         }
     };
 
@@ -459,9 +484,17 @@ export default function WorkingsPage() {
                                 <Link
                                     href={`/workings/${working.id}`}
                                     className="rounded-lg bg-blue-50 p-2 text-blue-600 hover:bg-blue-100 dark:bg-blue-900/20 dark:text-blue-400"
+                                    title="Ver Detalle"
                                 >
                                     <HiEye className="h-5 w-5" />
                                 </Link>
+                                <button
+                                    onClick={() => handleDownloadPdf(working.id, working.workingNumber || working.id)}
+                                    className="rounded-lg bg-orange-50 p-2 text-orange-600 hover:bg-orange-100 dark:bg-orange-900/20 dark:text-orange-400"
+                                    title="Descargar PDF"
+                                >
+                                    <HiDownload className="h-5 w-5" />
+                                </button>
                                 {canUpdate('workings') && (
                                     <Link
                                         href={`/workings/${working.id}/edit`}
@@ -489,7 +522,7 @@ export default function WorkingsPage() {
                                     </button>
                                 )}
                                 {canDelete('workings') && (
-                                     <button
+                                    <button
                                         onClick={() => handleDelete(working.id)}
                                         className="rounded-lg bg-red-50 p-2 text-red-600 hover:bg-red-100 dark:bg-red-900/20 dark:text-red-400"
                                     >
@@ -501,7 +534,7 @@ export default function WorkingsPage() {
                     ))
                 )}
             </div>
-            
+
             <div className="hidden overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:block">
                 <div className="overflow-x-auto">
                     <table className="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
@@ -596,7 +629,7 @@ export default function WorkingsPage() {
                                         )}
                                         <td className="whitespace-nowrap px-3 py-2 text-center text-xs sm:px-4 sm:py-2 sm:text-sm">
                                             <div className="flex flex-col items-center gap-1">
-                                                {/* Primera fila: Ver, Compras, Ventas */}
+                                                {/* Primera fila: Ver, PDF, Compras */}
                                                 <div className="flex justify-center gap-1">
                                                     <Link
                                                         href={`/workings/${working.id}`}
@@ -605,6 +638,13 @@ export default function WorkingsPage() {
                                                     >
                                                         <HiEye className="h-4 w-4" />
                                                     </Link>
+                                                    <button
+                                                        onClick={() => handleDownloadPdf(working.id, working.workingNumber || working.id)}
+                                                        className="rounded-md p-1 text-orange-600 transition-colors hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-900/20"
+                                                        title="Descargar PDF"
+                                                    >
+                                                        <HiDownload className="h-4 w-4" />
+                                                    </button>
                                                     {canViewFinancial('workings') && (
                                                         <>
                                                             <button

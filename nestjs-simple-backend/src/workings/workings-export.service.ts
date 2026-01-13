@@ -19,7 +19,7 @@ export class WorkingsExportService {
             for (const working of workings) {
                 let baseSheetName = `WRK ${working.workingNumber || working.id}`.replace(/[*?\/\\\[\]:]/g, '');
                 let sheetName = baseSheetName.substring(0, 31);
-                
+
                 // Ensure uniqueness
                 let counter = 1;
                 while (usedSheetNames.has(sheetName)) {
@@ -90,8 +90,8 @@ export class WorkingsExportService {
 
                     // Headers
                     const salesHeaders = [
-                        'Servicio', 'Cliente', 'Tipo Contenedor', 'Carga', 
-                        'Cantidad', 'Peso', 'Tarifa', 'Total', 
+                        'Servicio', 'Cliente', 'Tipo Contenedor', 'Carga',
+                        'Cantidad', 'Peso', 'Tarifa', 'Total',
                         'Fecha Op.', 'Fecha Recep.', 'Factura', 'Estado'
                     ];
                     salesHeaders.forEach((header, index) => {
@@ -226,7 +226,7 @@ export class WorkingsExportService {
                         if (cell.isMerged && cell.address !== cell.master.address) return;
                         // Skip checking width for the first few rows (title) and section headers
                         if (index === 0 && parseInt(cell.row) < 3) return;
-                        if (cell.isMerged && (cell.value as string)?.toString().startsWith('SERVICIOS') || 
+                        if (cell.isMerged && (cell.value as string)?.toString().startsWith('SERVICIOS') ||
                             (cell.value as string)?.toString().startsWith('COMPRAS') ||
                             (cell.value as string)?.toString().startsWith('RESUMEN')) return;
 
@@ -240,7 +240,7 @@ export class WorkingsExportService {
 
             // Create Consolidated Data Sheet
             const summarySheet = workbook.addWorksheet('CONSOLIDADO DETALLADO');
-            
+
             summarySheet.mergeCells('A1:I1');
             const summaryTitle = summarySheet.getCell('A1');
             summaryTitle.value = 'REPORTE CONSOLIDADO DETALLADO';
@@ -256,10 +256,10 @@ export class WorkingsExportService {
 
             // Headers
             const consolidatedHeaders = [
-                'Working', 'Tipo', 'Cliente/Proveedor', 'Item', 
+                'Working', 'Tipo', 'Cliente/Proveedor', 'Item',
                 'Cantidad', 'Total', 'Fecha', 'Factura', 'Estado'
             ];
-            
+
             let sumRow = 2;
             consolidatedHeaders.forEach((header, index) => {
                 const cell = summarySheet.getCell(sumRow, index + 1);
@@ -286,7 +286,7 @@ export class WorkingsExportService {
                 summarySheet.getCell(sumRow, 7).value = data.date;
                 summarySheet.getCell(sumRow, 8).value = data.invoice;
                 summarySheet.getCell(sumRow, 9).value = data.state;
-                
+
                 // Color code rows based on type
                 const rowColor = data.type === 'VENTA' ? 'FFC6EFCE' : 'FFFFC7CE';
                 summarySheet.getCell(sumRow, 2).fill = {
@@ -457,7 +457,7 @@ export class WorkingsExportService {
                             ]
                         },
                         layout: {
-                            fillColor: function(rowIndex: number) {
+                            fillColor: function (rowIndex: number) {
                                 return rowIndex === 0 ? '#C6EFCE' : null;
                             }
                         },
@@ -499,7 +499,7 @@ export class WorkingsExportService {
                             ]
                         },
                         layout: {
-                            fillColor: function(rowIndex: number) {
+                            fillColor: function (rowIndex: number) {
                                 return rowIndex === 0 ? '#FFC7CE' : null;
                             }
                         },
@@ -544,6 +544,237 @@ export class WorkingsExportService {
 
         } catch (error) {
             this.logger.error('Error generating PDF:', error);
+            throw error;
+        }
+    }
+
+    async generateWorkingPdf(working: any): Promise<Buffer> {
+        try {
+            const fonts = {
+                Helvetica: {
+                    normal: 'Helvetica',
+                    bold: 'Helvetica-Bold',
+                    italics: 'Helvetica-Oblique',
+                    bolditalics: 'Helvetica-BoldOblique'
+                }
+            };
+            const printer = new PdfPrinter(fonts);
+
+            const docDefinition: any = {
+                pageSize: 'A4',
+                pageMargins: [40, 60, 40, 60],
+                content: [],
+                defaultStyle: {
+                    font: 'Helvetica',
+                    fontSize: 10
+                },
+                styles: {
+                    header: {
+                        fontSize: 18,
+                        bold: true,
+                        alignment: 'center',
+                        margin: [0, 0, 0, 10]
+                    },
+                    subheader: {
+                        fontSize: 14,
+                        bold: true,
+                        margin: [0, 15, 0, 5]
+                    },
+                    tableHeader: {
+                        bold: true,
+                        fontSize: 10,
+                        color: 'white',
+                        fillColor: '#4472C4',
+                        alignment: 'center'
+                    },
+                    totalLabel: {
+                        bold: true,
+                        alignment: 'right'
+                    },
+                    totalValue: {
+                        bold: true,
+                        alignment: 'right'
+                    }
+                }
+            };
+
+            // 1. Encabezado
+            docDefinition.content.push({
+                text: 'COMPROBANTE',
+                style: 'header'
+            });
+
+            docDefinition.content.push({
+                columns: [
+                    {
+                        width: '*',
+                        text: [
+                            { text: 'BL/Booking: ', bold: true },
+                            working.blBooking || working.booking || 'N/A',
+                            '\n',
+                            { text: 'Destino: ', bold: true },
+                            working.destiny || 'N/A'
+                        ]
+                    },
+                    {
+                        width: '*',
+                        text: [
+                            { text: 'Cliente: ', bold: true },
+                            working.client?.name || 'N/A',
+                            '\n',
+                            { text: 'Consignatario: ', bold: true },
+                            working.consignee?.name || 'N/A'
+                        ]
+                    },
+                    {
+                        width: 'auto',
+                        text: [
+                            { text: 'Fecha: ', bold: true },
+                            new Date().toLocaleDateString()
+                        ]
+                    }
+                ],
+                margin: [0, 0, 0, 20]
+            });
+
+            // 2. Sección: Working Sales
+            docDefinition.content.push({
+                text: 'Working Ventas',
+                style: 'subheader'
+            });
+
+            // Preparar datos de sales
+            let totalSales = 0;
+            const salesBody: any[] = [
+                [
+                    { text: 'Fecha', style: 'tableHeader' },
+                    { text: 'Descripción', style: 'tableHeader' },
+                    { text: 'Monto', style: 'tableHeader' }
+                ]
+            ];
+
+            if (working.workingSales && working.workingSales.length > 0) {
+                working.workingSales.forEach((sale: any) => {
+                    const amount = Number(sale.netValue || 0);
+                    totalSales += amount;
+                    salesBody.push([
+                        sale.operationDate ? new Date(sale.operationDate).toLocaleDateString() : '-',
+                        sale.service?.name || 'Servicio sin nombre',
+                        { text: `$${amount.toFixed(2)}`, alignment: 'right' }
+                    ]);
+                });
+            } else {
+                salesBody.push([{ text: 'No hay ventas registradas', colSpan: 3, alignment: 'center' }, {}, {}]);
+            }
+
+            // Subtotal row
+            salesBody.push([
+                { text: 'Subtotal Sales:', colSpan: 2, style: 'totalLabel' },
+                {},
+                { text: `$${totalSales.toFixed(2)}`, style: 'totalValue' }
+            ]);
+
+            docDefinition.content.push({
+                table: {
+                    headerRows: 1,
+                    widths: ['20%', '*', '20%'],
+                    body: salesBody
+                },
+                layout: 'lightHorizontalLines'
+            });
+
+            // 3. Sección: Working Purchase (antes Usage)
+            docDefinition.content.push({
+                text: 'Working Compras',
+                style: 'subheader'
+            });
+
+            // Preparar datos de purchases
+            let totalPurchase = 0;
+            const purchaseBody: any[] = [
+                [
+                    { text: 'Fecha', style: 'tableHeader' },
+                    { text: 'Descripción', style: 'tableHeader' },
+                    { text: 'Monto', style: 'tableHeader' }
+                ]
+            ];
+
+            if (working.workingPurchases && working.workingPurchases.length > 0) {
+                working.workingPurchases.forEach((purchase: any) => {
+                    const amount = Number(purchase.netValue || 0);
+                    totalPurchase += amount;
+                    purchaseBody.push([
+                        purchase.purchaseOrderDate ? new Date(purchase.purchaseOrderDate).toLocaleDateString() : '-',
+                        purchase.product?.name || 'Producto sin nombre',
+                        { text: `$${amount.toFixed(2)}`, alignment: 'right' }
+                    ]);
+                });
+            } else {
+                purchaseBody.push([{ text: 'No hay compras registradas', colSpan: 3, alignment: 'center' }, {}, {}]);
+            }
+
+            // Subtotal row
+            purchaseBody.push([
+                { text: 'Subtotal Purchase:', colSpan: 2, style: 'totalLabel' },
+                {},
+                { text: `$${totalPurchase.toFixed(2)}`, style: 'totalValue' }
+            ]);
+
+            docDefinition.content.push({
+                table: {
+                    headerRows: 1,
+                    widths: ['20%', '*', '20%'],
+                    body: purchaseBody
+                },
+                layout: 'lightHorizontalLines'
+            });
+
+            // 4. Resumen Final
+            docDefinition.content.push({
+                text: 'Resumen Final',
+                style: 'subheader'
+            });
+
+            const netResult = totalSales - totalPurchase;
+            const resultColor = netResult >= 0 ? 'black' : 'red';
+
+            docDefinition.content.push({
+                table: {
+                    widths: ['*', '30%'],
+                    body: [
+                        [
+                            { text: 'Total Sales', style: 'totalLabel' },
+                            { text: `$${totalSales.toFixed(2)}`, alignment: 'right' }
+                        ],
+                        [
+                            { text: 'Total Purchase', style: 'totalLabel' },
+                            { text: `$${totalPurchase.toFixed(2)}`, alignment: 'right' }
+                        ],
+                        [
+                            { text: 'Resultado Neto', style: { bold: true, fontSize: 12, alignment: 'right' } },
+                            {
+                                text: `$${netResult.toFixed(2)}`,
+                                style: { bold: true, fontSize: 12, alignment: 'right', color: resultColor }
+                            }
+                        ]
+                    ]
+                },
+                layout: 'noBorders',
+                margin: [0, 10, 0, 0]
+            });
+
+            // Generate PDF
+            return new Promise((resolve, reject) => {
+                const pdfDoc = printer.createPdfKitDocument(docDefinition);
+                const chunks: any[] = [];
+                pdfDoc.on('data', (chunk) => chunks.push(chunk));
+                pdfDoc.on('end', () => resolve(Buffer.concat(chunks)));
+                pdfDoc.on('error', (err) => reject(err));
+                pdfDoc.end();
+            });
+
+        } catch (error) {
+            this.logger.error('Error generating Consolidated PDF:', error);
             throw error;
         }
     }
