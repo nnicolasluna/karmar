@@ -8,7 +8,12 @@ async function bootstrap() {
     const app = await NestFactory.create(AppModule);
 
     // Enable CORS
-    app.enableCors();
+    // Enable CORS
+    app.enableCors({
+        origin: true, // Permitir cualquier origen en desarrollo
+        methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+        credentials: true,
+    });
 
     // Global validation pipe
     app.useGlobalPipes(

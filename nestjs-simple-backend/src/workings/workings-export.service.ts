@@ -85,13 +85,13 @@ export class WorkingsExportService {
                         pattern: 'solid',
                         fgColor: { argb: 'FFC6EFCE' } // Light Green
                     };
-                    worksheet.mergeCells(`A${currentRow}:L${currentRow}`);
+                    worksheet.mergeCells(`A${currentRow}:O${currentRow}`);
                     currentRow++;
 
                     // Headers
                     const salesHeaders = [
-                        'Servicio', 'Cliente', 'Tipo Contenedor', 'Carga',
-                        'Cantidad', 'Peso', 'Tarifa', 'Total',
+                        'Servicio', 'Cliente', 'Tipo Contenedor', 'Carga', 
+                        'Cantidad', 'Peso', 'Almacenamiento', 'Costo Almac./Día', 'Costo Total Almac.', 'Tarifa', 'Total', 
                         'Fecha Op.', 'Fecha Recep.', 'Factura', 'Estado'
                     ];
                     salesHeaders.forEach((header, index) => {
@@ -115,12 +115,17 @@ export class WorkingsExportService {
                         worksheet.getCell(currentRow, 4).value = sale.charge?.name || '-';
                         worksheet.getCell(currentRow, 5).value = sale.quantity || 0;
                         worksheet.getCell(currentRow, 6).value = Number(sale.weight || 0);
-                        worksheet.getCell(currentRow, 7).value = Number(sale.rate || 0);
-                        worksheet.getCell(currentRow, 8).value = Number(sale.netValue || 0);
-                        worksheet.getCell(currentRow, 9).value = sale.operationDate ? new Date(sale.operationDate).toLocaleDateString() : '-';
-                        worksheet.getCell(currentRow, 10).value = sale.receptionDate ? new Date(sale.receptionDate).toLocaleDateString() : '-';
-                        worksheet.getCell(currentRow, 11).value = sale.invoiceNumber || '-';
-                        worksheet.getCell(currentRow, 12).value = sale.state || sale.status || '-';
+                        worksheet.getCell(currentRow, 7).value = sale.storage || '-';
+                        worksheet.getCell(currentRow, 8).value = Number(sale.storageCostDay || 0);
+                        worksheet.getCell(currentRow, 8).numFmt = '"$"#,##0.00';
+                        worksheet.getCell(currentRow, 9).value = Number(sale.totalStorageCost || 0);
+                        worksheet.getCell(currentRow, 9).numFmt = '"$"#,##0.00';
+                        worksheet.getCell(currentRow, 10).value = Number(sale.rate || 0);
+                        worksheet.getCell(currentRow, 11).value = Number(sale.netValue || 0);
+                        worksheet.getCell(currentRow, 12).value = sale.operationDate ? new Date(sale.operationDate).toLocaleDateString() : '-';
+                        worksheet.getCell(currentRow, 13).value = sale.receptionDate ? new Date(sale.receptionDate).toLocaleDateString() : '-';
+                        worksheet.getCell(currentRow, 14).value = sale.invoiceNumber || '-';
+                        worksheet.getCell(currentRow, 15).value = sale.state || sale.status || '-';
                         currentRow++;
 
                         // Add to consolidated data
@@ -129,9 +134,18 @@ export class WorkingsExportService {
                             type: 'VENTA',
                             clientProvider: sale.client?.name || '-',
                             item: sale.service?.name || '-',
+                            containerType: sale.containerType?.name || '-',
+                            charge: sale.charge?.name || '-',
                             quantity: sale.quantity || 0,
-                            total: Number(sale.netValue || 0),
+                            weight: Number(sale.weight || 0),
+                            storage: sale.storage || '-',
+                            storageCostDay: Number(sale.storageCostDay || 0),
+                            totalStorageCost: Number(sale.totalStorageCost || 0),
+                            netValue: Number(sale.netValue || 0),
+                            iva: Number(sale.iva || 0),
+                            grossValue: Number(sale.grossValue || 0),
                             date: sale.operationDate ? new Date(sale.operationDate).toLocaleDateString() : '-',
+                            receptionDate: sale.receptionDate ? new Date(sale.receptionDate).toLocaleDateString() : '-',
                             invoice: sale.invoiceNumber || '-',
                             state: sale.state || sale.status || '-'
                         });
@@ -182,9 +196,18 @@ export class WorkingsExportService {
                             type: 'COMPRA',
                             clientProvider: purchase.product?.provider?.name || '-',
                             item: purchase.product?.name || '-',
+                            containerType: '-',
+                            charge: '-',
                             quantity: 0,
-                            total: Number(purchase.netValue || 0),
+                            weight: 0,
+                            storage: '-',
+                            storageCostDay: 0,
+                            totalStorageCost: 0,
+                            netValue: Number(purchase.netValue || 0),
+                            iva: Number(purchase.iva || 0),
+                            grossValue: Number(purchase.grossValue || 0),
                             date: purchase.purchaseOrderDate ? new Date(purchase.purchaseOrderDate).toLocaleDateString() : '-',
+                            receptionDate: '-',
                             invoice: purchase.invoiceNumber || '-',
                             state: purchase.state || purchase.status || '-'
                         });
@@ -240,8 +263,8 @@ export class WorkingsExportService {
 
             // Create Consolidated Data Sheet
             const summarySheet = workbook.addWorksheet('CONSOLIDADO DETALLADO');
-
-            summarySheet.mergeCells('A1:I1');
+            
+            summarySheet.mergeCells('A1:R1');
             const summaryTitle = summarySheet.getCell('A1');
             summaryTitle.value = 'REPORTE CONSOLIDADO DETALLADO';
             summaryTitle.font = { size: 16, bold: true };
@@ -256,8 +279,9 @@ export class WorkingsExportService {
 
             // Headers
             const consolidatedHeaders = [
-                'Working', 'Tipo', 'Cliente/Proveedor', 'Item',
-                'Cantidad', 'Total', 'Fecha', 'Factura', 'Estado'
+                'Working', 'Tipo', 'Cliente/Proveedor', 'Item', 'Tipo Cont.', 'Carga',
+                'Cant.', 'Peso', 'Almac.', 'C.Alm/D', 'C.Alm Total', 
+                'Neto', 'IVA', 'Bruto', 'F.Op.', 'F.Recep.', 'Factura', 'Estado'
             ];
 
             let sumRow = 2;
@@ -280,13 +304,26 @@ export class WorkingsExportService {
                 summarySheet.getCell(sumRow, 2).value = data.type;
                 summarySheet.getCell(sumRow, 3).value = data.clientProvider;
                 summarySheet.getCell(sumRow, 4).value = data.item;
-                summarySheet.getCell(sumRow, 5).value = data.quantity;
-                summarySheet.getCell(sumRow, 6).value = data.total;
-                summarySheet.getCell(sumRow, 6).numFmt = '"$"#,##0.00';
-                summarySheet.getCell(sumRow, 7).value = data.date;
-                summarySheet.getCell(sumRow, 8).value = data.invoice;
-                summarySheet.getCell(sumRow, 9).value = data.state;
-
+                summarySheet.getCell(sumRow, 5).value = data.containerType;
+                summarySheet.getCell(sumRow, 6).value = data.charge;
+                summarySheet.getCell(sumRow, 7).value = data.quantity;
+                summarySheet.getCell(sumRow, 8).value = data.weight;
+                summarySheet.getCell(sumRow, 9).value = data.storage;
+                summarySheet.getCell(sumRow, 10).value = data.storageCostDay;
+                summarySheet.getCell(sumRow, 10).numFmt = '"$"#,##0.00';
+                summarySheet.getCell(sumRow, 11).value = data.totalStorageCost;
+                summarySheet.getCell(sumRow, 11).numFmt = '"$"#,##0.00';
+                summarySheet.getCell(sumRow, 12).value = data.netValue;
+                summarySheet.getCell(sumRow, 12).numFmt = '"$"#,##0.00';
+                summarySheet.getCell(sumRow, 13).value = data.iva;
+                summarySheet.getCell(sumRow, 13).numFmt = '"$"#,##0.00';
+                summarySheet.getCell(sumRow, 14).value = data.grossValue;
+                summarySheet.getCell(sumRow, 14).numFmt = '"$"#,##0.00';
+                summarySheet.getCell(sumRow, 15).value = data.date;
+                summarySheet.getCell(sumRow, 16).value = data.receptionDate;
+                summarySheet.getCell(sumRow, 17).value = data.invoice;
+                summarySheet.getCell(sumRow, 18).value = data.state;
+                
                 // Color code rows based on type
                 const rowColor = data.type === 'VENTA' ? 'FFC6EFCE' : 'FFFFC7CE';
                 summarySheet.getCell(sumRow, 2).fill = {
@@ -424,7 +461,7 @@ export class WorkingsExportService {
                     const salesTable = {
                         table: {
                             headerRows: 1,
-                            widths: ['auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto'],
+                            widths: ['auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto', 'auto'],
                             body: [
                                 [
                                     { text: 'Servicio', style: 'salesHeader' },
@@ -433,6 +470,9 @@ export class WorkingsExportService {
                                     { text: 'Carga', style: 'salesHeader' },
                                     { text: 'Cant.', style: 'salesHeader' },
                                     { text: 'Peso', style: 'salesHeader' },
+                                    { text: 'Almac.', style: 'salesHeader' },
+                                    { text: 'C.Alm/D', style: 'salesHeader' },
+                                    { text: 'C.Alm Tot', style: 'salesHeader' },
                                     { text: 'Tarifa', style: 'salesHeader' },
                                     { text: 'Total', style: 'salesHeader' },
                                     { text: 'F. Op.', style: 'salesHeader' },
@@ -447,6 +487,9 @@ export class WorkingsExportService {
                                     sale.charge?.name || '-',
                                     sale.quantity || 0,
                                     Number(sale.weight || 0),
+                                    sale.storage || '-',
+                                    `$${Number(sale.storageCostDay || 0).toFixed(2)}`,
+                                    `$${Number(sale.totalStorageCost || 0).toFixed(2)}`,
                                     `$${Number(sale.rate || 0).toFixed(2)}`,
                                     `$${Number(sale.netValue || 0).toFixed(2)}`,
                                     sale.operationDate ? new Date(sale.operationDate).toLocaleDateString() : '-',

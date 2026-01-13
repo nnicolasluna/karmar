@@ -99,6 +99,8 @@ export interface WorkingSale {
     receptionDate?: string;
     operationDate?: string;
     storage?: string;
+    storageCostDay?: number;
+    totalStorageCost?: number;
     containerTypeId?: string;
     chargeId?: string;
 }

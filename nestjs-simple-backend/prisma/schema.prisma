@@ -50,6 +50,8 @@ model UserAccount {
   password             String // Nuevo campo para autenticación
   identificationNumber String?   @map("identification_number")
   admissionDate        DateTime? @map("admission_date") @db.Date
+  failedLoginAttempts  Int       @default(0) @map("failed_login_attempts")
+  lastFailedLoginAt    DateTime? @map("last_failed_login_at")
   role                 Role?     @relation(fields: [roleId], references: [id])
   workings             Working[]
 
@@ -250,27 +252,29 @@ model WorkingPurchase {
 }
 
 model WorkingSale {
-  id              BigInt    @id @default(autoincrement())
-  workingId       BigInt?   @map("working_id")
-  serviceId       BigInt?   @map("service_id")
-  clientId        BigInt?   @map("client_id")
-  type            String?
-  category        String?
-  state           String?
-  containerTypeId BigInt?   @map("container_type_id")
-  chargeId        BigInt?   @map("charge_id")
-  weight          Decimal?  @db.Decimal
-  quantity        Int?
-  netValue        Decimal?  @map("net_value") @db.Decimal
-  grossValue      Decimal?  @map("gross_value") @db.Decimal
-  iva             Decimal?  @db.Decimal
-  turn            String?
-  brandContainer  String?   @map("brand_container")
-  receptionDate   DateTime? @map("reception_date") @db.Date
-  operationDate   DateTime? @map("operation_date") @db.Date
-  saleOrderDate   DateTime? @map("sale_order_date") @db.Date
-  storage         String?
-  notes           String?
+  id               BigInt    @id @default(autoincrement())
+  workingId        BigInt?   @map("working_id")
+  serviceId        BigInt?   @map("service_id")
+  clientId         BigInt?   @map("client_id")
+  type             String?
+  category         String?
+  state            String?
+  containerTypeId  BigInt?   @map("container_type_id")
+  chargeId         BigInt?   @map("charge_id")
+  weight           Decimal?  @db.Decimal
+  quantity         Int?
+  netValue         Decimal?  @map("net_value") @db.Decimal
+  grossValue       Decimal?  @map("gross_value") @db.Decimal
+  iva              Decimal?  @db.Decimal
+  turn             String?
+  brandContainer   String?   @map("brand_container")
+  receptionDate    DateTime? @map("reception_date") @db.Date
+  operationDate    DateTime? @map("operation_date") @db.Date
+  saleOrderDate    DateTime? @map("sale_order_date") @db.Date
+  storage          String?
+  storageCostDay   Decimal?  @map("storage_cost_day") @db.Decimal
+  totalStorageCost Decimal?  @map("total_storage_cost") @db.Decimal
+  notes            String?
 
   working       Working?       @relation(fields: [workingId], references: [id], onDelete: Cascade)
   service       Service?       @relation(fields: [serviceId], references: [id])
